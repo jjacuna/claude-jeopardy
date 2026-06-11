@@ -1,0 +1,2837 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Claude Jeopardy — Learn the Commands</title>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+<style>
+  :root {
+    --jeopardy-blue: #060CE9;
+    --jeopardy-dark: #0a0a2e;
+    --jeopardy-gold: #FFCC00;
+    --jeopardy-white: #ffffff;
+    --jeopardy-green: #00C853;
+    --jeopardy-red: #D50000;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Trebuchet MS', 'Helvetica Neue', sans-serif;
+    background: radial-gradient(circle at top, #1a1a4d 0%, #060616 100%);
+    color: var(--jeopardy-white);
+    min-height: 100vh;
+    padding: 20px;
+    overflow-x: hidden;
+  }
+  header { text-align: center; margin-bottom: 20px; }
+  h1 {
+    font-family: 'Impact', 'Arial Black', sans-serif;
+    font-size: clamp(2rem, 6vw, 4.5rem);
+    color: var(--jeopardy-gold);
+    text-shadow: 3px 3px 0 #000, 6px 6px 0 rgba(0,0,0,0.5);
+    letter-spacing: 2px;
+    line-height: 1;
+  }
+  .subtitle {
+    color: var(--jeopardy-white);
+    font-size: clamp(0.9rem, 2vw, 1.2rem);
+    margin-top: 8px;
+    opacity: 0.85;
+  }
+
+  /* Start screen */
+  .start-screen {
+    max-width: 620px;
+    margin: 40px auto;
+    background: var(--jeopardy-blue);
+    border: 4px solid var(--jeopardy-gold);
+    border-radius: 12px;
+    padding: 40px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  }
+  .start-screen.hidden { display: none; }
+  .start-screen h2 {
+    font-family: 'Impact', sans-serif;
+    font-size: 1.8rem;
+    color: var(--jeopardy-gold);
+    margin-bottom: 16px;
+    text-shadow: 2px 2px 0 #000;
+    letter-spacing: 1px;
+  }
+  .start-screen p { opacity: 0.9; margin-bottom: 24px; }
+  .mode-options {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 20px 0 28px;
+  }
+  .mode-btn {
+    background: rgba(255,255,255,0.08);
+    border: 3px solid var(--jeopardy-gold);
+    color: var(--jeopardy-white);
+    padding: 22px 32px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 1.05rem;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+    min-width: 180px;
+    letter-spacing: 0.5px;
+  }
+  .mode-btn:hover { background: rgba(255,204,0,0.18); transform: translateY(-2px); }
+  .mode-btn.selected {
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+  }
+  .round-help { font-size: 0.92rem; opacity: 0.85; margin-bottom: 14px; }
+  .round-options {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    margin: 6px 0 12px;
+  }
+  .round-btn {
+    background: rgba(255,255,255,0.08);
+    border: 2px solid var(--jeopardy-gold);
+    color: var(--jeopardy-white);
+    padding: 14px 6px;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 0.95rem;
+    cursor: pointer;
+    font-weight: bold;
+    transition: all 0.2s;
+    letter-spacing: 0.5px;
+    line-height: 1.2;
+  }
+  .round-btn small { display: block; font-size: 0.72rem; opacity: 0.85; margin-top: 4px; font-weight: normal; letter-spacing: 0; }
+  .round-btn:hover { background: rgba(255,204,0,0.18); transform: translateY(-2px); }
+  .round-btn.selected {
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+  }
+  @media (max-width: 600px) {
+    .round-options { grid-template-columns: repeat(2, 1fr); }
+  }
+  .start-btn {
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+    border: none;
+    padding: 16px 44px;
+    font-weight: bold;
+    font-size: 1.15rem;
+    border-radius: 8px;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    box-shadow: 0 4px 0 rgba(0,0,0,0.4);
+  }
+  .start-btn:hover { background: white; }
+
+  /* Game container toggle */
+  .game-container.hidden { display: none; }
+
+  .scoreboard {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 18px;
+    margin: 20px auto;
+    max-width: 1100px;
+    flex-wrap: wrap;
+  }
+  .score-box {
+    background: var(--jeopardy-blue);
+    border: 4px solid var(--jeopardy-gold);
+    padding: 12px 28px;
+    border-radius: 8px;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.5);
+    transition: all 0.3s;
+  }
+  .score-box.current {
+    background: var(--jeopardy-gold);
+    transform: scale(1.05);
+    box-shadow: 0 8px 25px rgba(255,204,0,0.5);
+  }
+  .score-box.current .score-label { color: var(--jeopardy-dark); }
+  .score-box.current .score-value { color: var(--jeopardy-dark); text-shadow: none; }
+  .score-label {
+    font-size: 0.85rem;
+    color: var(--jeopardy-gold);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .score-value {
+    font-family: 'Impact', sans-serif;
+    font-size: 2rem;
+    color: var(--jeopardy-white);
+    text-shadow: 2px 2px 0 #000;
+  }
+  .reset-btn {
+    background: transparent;
+    color: var(--jeopardy-gold);
+    border: 2px solid var(--jeopardy-gold);
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-weight: bold;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.2s;
+  }
+  .reset-btn:hover { background: var(--jeopardy-gold); color: var(--jeopardy-dark); }
+
+  .turn-indicator {
+    text-align: center;
+    font-family: 'Impact', sans-serif;
+    color: var(--jeopardy-gold);
+    font-size: 1.25rem;
+    margin: 8px 0 14px;
+    letter-spacing: 2px;
+    text-shadow: 2px 2px 0 #000;
+    min-height: 28px;
+  }
+
+  .board {
+    max-width: 1100px;
+    margin: 0 auto;
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 10px;
+    padding: 12px;
+    background: #000;
+    border: 4px solid var(--jeopardy-gold);
+    border-radius: 12px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.7);
+  }
+  .category {
+    background: var(--jeopardy-blue);
+    color: var(--jeopardy-gold);
+    text-align: center;
+    padding: 18px 8px;
+    font-family: 'Impact', sans-serif;
+    font-size: clamp(0.85rem, 1.6vw, 1.3rem);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    text-shadow: 2px 2px 0 #000;
+    border-radius: 6px;
+    min-height: 90px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1.1;
+  }
+  .tile {
+    background: var(--jeopardy-blue);
+    color: var(--jeopardy-gold);
+    text-align: center;
+    padding: 30px 8px;
+    font-family: 'Impact', sans-serif;
+    font-size: clamp(1.5rem, 3vw, 2.5rem);
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all 0.15s ease;
+    text-shadow: 3px 3px 0 #000;
+    min-height: 110px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    user-select: none;
+    border: none;
+    font-weight: bold;
+  }
+  .tile:hover:not(.answered) {
+    transform: scale(1.05);
+    background: #1a25ff;
+    box-shadow: 0 0 25px rgba(255, 204, 0, 0.6);
+  }
+  .tile.answered {
+    background: #060616;
+    color: transparent;
+    cursor: default;
+    box-shadow: inset 0 0 30px rgba(0,0,0,0.8);
+  }
+
+  /* Modals */
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    padding: 20px;
+  }
+  .modal-bg.active { display: flex; }
+  .modal {
+    background: var(--jeopardy-blue);
+    border: 6px solid var(--jeopardy-gold);
+    border-radius: 12px;
+    padding: 40px;
+    max-width: 720px;
+    width: 100%;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.8);
+    animation: zoomIn 0.3s ease-out;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  @keyframes zoomIn {
+    from { transform: scale(0.7); opacity: 0; }
+    to { transform: scale(1); opacity: 1; }
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 12px;
+    border-bottom: 2px solid var(--jeopardy-gold);
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .modal-category {
+    color: var(--jeopardy-gold);
+    font-family: 'Impact', sans-serif;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .modal-value {
+    color: var(--jeopardy-gold);
+    font-family: 'Impact', sans-serif;
+    font-size: 1.8rem;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .modal-question {
+    color: var(--jeopardy-white);
+    font-size: clamp(1.1rem, 2.5vw, 1.6rem);
+    text-align: center;
+    line-height: 1.4;
+    margin: 26px 0;
+    text-shadow: 2px 2px 0 #000;
+    font-weight: 600;
+  }
+  .choices { display: grid; gap: 12px; margin-top: 20px; }
+  .choice {
+    background: rgba(255,255,255,0.1);
+    border: 2px solid var(--jeopardy-gold);
+    color: var(--jeopardy-white);
+    padding: 16px 20px;
+    border-radius: 8px;
+    font-size: 1.05rem;
+    text-align: left;
+    cursor: pointer;
+    font-family: inherit;
+    transition: all 0.15s;
+  }
+  .choice:hover:not(:disabled) {
+    background: rgba(255, 204, 0, 0.2);
+    transform: translateX(5px);
+  }
+  .choice:disabled { cursor: not-allowed; opacity: 0.7; }
+  .choice.correct {
+    background: var(--jeopardy-green);
+    border-color: var(--jeopardy-green);
+    color: white;
+    font-weight: bold;
+  }
+  .choice.wrong {
+    background: var(--jeopardy-red);
+    border-color: var(--jeopardy-red);
+    color: white;
+  }
+  .feedback {
+    text-align: center;
+    font-size: 1.35rem;
+    font-family: 'Impact', sans-serif;
+    margin-top: 18px;
+    min-height: 36px;
+    letter-spacing: 1px;
+  }
+  .feedback.correct { color: var(--jeopardy-green); text-shadow: 2px 2px 0 #000; }
+  .feedback.wrong { color: #ff6b6b; text-shadow: 2px 2px 0 #000; }
+  .explanation {
+    display: none;
+    background: rgba(255, 204, 0, 0.12);
+    border-left: 4px solid var(--jeopardy-gold);
+    color: var(--jeopardy-white);
+    padding: 16px 20px;
+    margin-top: 18px;
+    border-radius: 6px;
+    font-size: 1rem;
+    line-height: 1.55;
+    text-align: left;
+  }
+  .explanation.show { display: block; animation: zoomIn 0.4s ease-out; }
+  .explanation::before {
+    content: "WHY: ";
+    color: var(--jeopardy-gold);
+    font-weight: bold;
+    letter-spacing: 1px;
+  }
+  .close-btn {
+    display: block;
+    margin: 22px auto 0;
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+    border: none;
+    padding: 12px 30px;
+    font-weight: bold;
+    font-size: 1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+  .close-btn:hover { background: white; }
+
+  /* Daily Double reveal */
+  .dd-reveal {
+    position: fixed;
+    inset: 0;
+    background: var(--jeopardy-blue);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 300;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+  .dd-reveal.active { display: flex; animation: ddPulse 0.5s ease-out; }
+  @keyframes ddPulse {
+    0% { transform: scale(0.3); opacity: 0; }
+    60% { transform: scale(1.15); opacity: 1; }
+    100% { transform: scale(1); opacity: 1; }
+  }
+  .dd-reveal h2 {
+    font-family: 'Impact', sans-serif;
+    font-size: clamp(3rem, 12vw, 8rem);
+    color: var(--jeopardy-gold);
+    text-shadow: 5px 5px 0 #000, 10px 10px 30px rgba(255,204,0,0.7);
+    letter-spacing: 4px;
+    line-height: 1;
+  }
+  .dd-reveal p { color: white; font-size: 1.3rem; margin-top: 20px; opacity: 0.9; }
+
+  /* Wager modal */
+  .wager-block { text-align: center; }
+  .wager-prompt {
+    color: var(--jeopardy-white);
+    font-size: 1.2rem;
+    margin: 16px 0;
+    line-height: 1.5;
+  }
+  .wager-input {
+    background: var(--jeopardy-dark);
+    border: 3px solid var(--jeopardy-gold);
+    color: var(--jeopardy-gold);
+    padding: 14px 18px;
+    font-family: 'Impact', sans-serif;
+    font-size: 2.2rem;
+    text-align: center;
+    width: 240px;
+    border-radius: 8px;
+    margin: 14px auto;
+    display: block;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .wager-input:focus { outline: none; box-shadow: 0 0 20px rgba(255,204,0,0.6); }
+  .wager-hint { color: rgba(255,255,255,0.65); font-size: 0.95rem; margin-bottom: 8px; }
+  .wager-btn {
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+    border: none;
+    padding: 14px 36px;
+    font-weight: bold;
+    font-size: 1.1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 14px;
+  }
+  .wager-btn:hover { background: white; }
+
+  /* End screen */
+  .end-screen {
+    text-align: center;
+    padding: 40px 20px;
+    display: none;
+    max-width: 720px;
+    margin: 0 auto;
+  }
+  .end-screen.active { display: block; }
+  .end-screen h2 {
+    font-family: 'Impact', sans-serif;
+    font-size: clamp(2rem, 6vw, 4rem);
+    color: var(--jeopardy-gold);
+    text-shadow: 3px 3px 0 #000;
+    margin-bottom: 18px;
+  }
+  .end-screen p { font-size: 1.2rem; margin: 10px 0; }
+  .final-score {
+    font-family: 'Impact', sans-serif;
+    font-size: 4rem;
+    color: var(--jeopardy-gold);
+    text-shadow: 4px 4px 0 #000;
+  }
+  .winner-banner {
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+    padding: 20px;
+    border-radius: 10px;
+    font-family: 'Impact', sans-serif;
+    font-size: 1.8rem;
+    margin: 20px auto;
+    max-width: 500px;
+    letter-spacing: 2px;
+    box-shadow: 0 8px 24px rgba(255,204,0,0.4);
+  }
+  .player-scores {
+    display: flex;
+    justify-content: center;
+    gap: 30px;
+    margin: 24px 0;
+    flex-wrap: wrap;
+  }
+  .player-score-final {
+    background: var(--jeopardy-blue);
+    border: 3px solid var(--jeopardy-gold);
+    padding: 18px 30px;
+    border-radius: 10px;
+    min-width: 180px;
+  }
+  .player-score-final.winner { background: var(--jeopardy-gold); color: var(--jeopardy-dark); }
+  .player-score-final .name {
+    font-family: 'Impact', sans-serif;
+    font-size: 1.2rem;
+    margin-bottom: 6px;
+  }
+  .player-score-final .amt {
+    font-family: 'Impact', sans-serif;
+    font-size: 2.4rem;
+    text-shadow: 2px 2px 0 #000;
+  }
+  .player-score-final.winner .amt { text-shadow: none; }
+  .rank { font-size: 1.4rem; color: var(--jeopardy-gold); margin: 16px 0; }
+  .end-actions {
+    display: flex;
+    gap: 12px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin-top: 20px;
+  }
+
+  /* Review misses */
+  .review-screen {
+    display: none;
+    max-width: 820px;
+    margin: 20px auto;
+    padding: 20px;
+  }
+  .review-screen.active { display: block; }
+  .review-screen h2 {
+    font-family: 'Impact', sans-serif;
+    color: var(--jeopardy-gold);
+    text-align: center;
+    font-size: clamp(1.8rem, 4vw, 2.5rem);
+    margin-bottom: 18px;
+    text-shadow: 3px 3px 0 #000;
+    letter-spacing: 1px;
+  }
+  .review-subtitle { text-align: center; opacity: 0.8; margin-bottom: 22px; }
+  .miss-card {
+    background: var(--jeopardy-blue);
+    border: 2px solid var(--jeopardy-gold);
+    border-radius: 10px;
+    padding: 22px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+  .miss-cat {
+    color: var(--jeopardy-gold);
+    font-family: 'Impact', sans-serif;
+    font-size: 0.95rem;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+  .miss-q { color: white; font-size: 1.08rem; margin: 10px 0; line-height: 1.4; }
+  .miss-correct { color: var(--jeopardy-green); font-weight: bold; margin: 6px 0; }
+  .miss-picked { color: #ff8a8a; margin: 4px 0; font-size: 0.95rem; }
+  .miss-why {
+    background: rgba(255,204,0,0.14);
+    border-left: 3px solid var(--jeopardy-gold);
+    padding: 12px 14px;
+    margin-top: 12px;
+    border-radius: 4px;
+    font-size: 0.95rem;
+    line-height: 1.5;
+  }
+  .review-actions { text-align: center; margin-top: 24px; }
+  .review-actions .reset-btn { font-size: 1rem; }
+
+  /* Streak badge */
+  .streak-badge {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: linear-gradient(135deg, #ff6b35, #ffcc00);
+    color: var(--jeopardy-dark);
+    padding: 14px 22px;
+    border-radius: 50px;
+    font-family: 'Impact', sans-serif;
+    font-size: 1.15rem;
+    letter-spacing: 1px;
+    box-shadow: 0 6px 24px rgba(255, 107, 53, 0.65);
+    display: none;
+    z-index: 50;
+    animation: streakPulse 1s ease-in-out infinite;
+  }
+  .streak-badge.show { display: block; }
+  @keyframes streakPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.07); }
+  }
+
+  /* Streak flash takeover */
+  .streak-flash {
+    position: fixed;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    background: linear-gradient(135deg, rgba(255,107,53,0.92), rgba(255,204,0,0.92));
+    z-index: 250;
+    pointer-events: none;
+    flex-direction: column;
+    text-align: center;
+    padding: 20px;
+  }
+  .streak-flash.active { display: flex; animation: flashIn 0.4s ease-out; }
+  @keyframes flashIn {
+    from { opacity: 0; transform: scale(0.4) rotate(-3deg); }
+    to { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  .streak-flash h2 {
+    font-family: 'Impact', sans-serif;
+    font-size: clamp(3rem, 13vw, 9rem);
+    color: white;
+    text-shadow: 5px 5px 0 #000, 10px 10px 30px rgba(0,0,0,0.5);
+    letter-spacing: 4px;
+    line-height: 0.95;
+  }
+  .streak-flash p { color: white; font-size: 1.4rem; margin-top: 18px; text-shadow: 2px 2px 0 #000; }
+
+  /* Multiplier badge inside modal */
+  .multiplier-active {
+    background: linear-gradient(135deg, #ff6b35, #ffcc00);
+    color: var(--jeopardy-dark);
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-family: 'Impact', sans-serif;
+    font-size: 1rem;
+    display: inline-block;
+    margin-left: 10px;
+    letter-spacing: 1px;
+    box-shadow: 0 2px 8px rgba(255, 107, 53, 0.5);
+  }
+
+  /* Audience poll */
+  .poll-toggle {
+    background: rgba(255,255,255,0.06);
+    border: 2px dashed var(--jeopardy-gold);
+    color: var(--jeopardy-gold);
+    padding: 10px 16px;
+    border-radius: 6px;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    margin: 14px 0 6px;
+    font-size: 0.95rem;
+    width: 100%;
+    letter-spacing: 0.5px;
+  }
+  .poll-toggle:hover { background: rgba(255,204,0,0.12); }
+  .poll-panel { display: none; margin: 8px 0 4px; padding: 14px; background: rgba(0,0,0,0.3); border-radius: 8px; }
+  .poll-panel.show { display: block; }
+  .poll-inputs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .poll-cell { text-align: center; }
+  .poll-cell label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--jeopardy-gold);
+    font-family: 'Impact', sans-serif;
+    letter-spacing: 1px;
+    margin-bottom: 4px;
+  }
+  .poll-cell input {
+    width: 100%;
+    background: var(--jeopardy-dark);
+    border: 2px solid var(--jeopardy-gold);
+    color: var(--jeopardy-gold);
+    padding: 8px;
+    text-align: center;
+    font-family: 'Impact', sans-serif;
+    font-size: 1.3rem;
+    border-radius: 4px;
+  }
+  .poll-cell input:focus { outline: none; box-shadow: 0 0 10px rgba(255,204,0,0.5); }
+  .poll-submit {
+    display: block;
+    margin: 12px auto 0;
+    background: var(--jeopardy-gold);
+    color: var(--jeopardy-dark);
+    border: none;
+    padding: 8px 22px;
+    font-weight: bold;
+    border-radius: 5px;
+    cursor: pointer;
+    font-family: inherit;
+    letter-spacing: 1px;
+  }
+  .poll-bars { margin-top: 14px; }
+  .poll-bar { display: flex; align-items: center; margin: 6px 0; gap: 10px; }
+  .poll-bar .blabel { width: 26px; font-weight: bold; color: var(--jeopardy-gold); font-family: 'Impact', sans-serif; }
+  .poll-bar .bar-wrap {
+    flex: 1;
+    background: rgba(0,0,0,0.45);
+    border-radius: 4px;
+    height: 24px;
+    position: relative;
+    overflow: hidden;
+    border: 1px solid rgba(255,204,0,0.3);
+  }
+  .poll-bar .bar {
+    height: 100%;
+    background: linear-gradient(to right, var(--jeopardy-gold), #ff6b35);
+    width: 0%;
+    transition: width 0.7s ease-out;
+  }
+  .poll-bar .pct {
+    position: absolute;
+    right: 8px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: white;
+    font-weight: bold;
+    font-size: 0.85rem;
+    text-shadow: 1px 1px 0 #000;
+  }
+
+  /* Screen flash on correct/wrong */
+  .flash-overlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 90;
+    opacity: 0;
+  }
+  .flash-overlay.correct { background: rgba(0, 200, 83, 0.45); animation: flashFade 0.55s ease-out; }
+  .flash-overlay.wrong { background: rgba(213, 0, 0, 0.45); animation: flashFade 0.55s ease-out; }
+  @keyframes flashFade {
+    0% { opacity: 0.85; }
+    100% { opacity: 0; }
+  }
+
+  /* Keyboard hint */
+  .kbd-hint {
+    text-align: center;
+    margin-top: 14px;
+    font-size: 0.78rem;
+    opacity: 0.55;
+    letter-spacing: 1px;
+  }
+  .kbd {
+    background: rgba(255,255,255,0.14);
+    border: 1px solid rgba(255,255,255,0.3);
+    padding: 2px 8px;
+    border-radius: 3px;
+    font-family: monospace;
+    font-weight: bold;
+  }
+
+  @media (max-width: 700px) {
+    .board { grid-template-columns: repeat(4, 1fr); gap: 6px; padding: 8px; }
+    .tile { padding: 18px 4px; min-height: 70px; }
+    .category { padding: 10px 4px; min-height: 70px; }
+    .modal { padding: 24px; }
+    .start-screen { padding: 26px; margin: 20px auto; }
+    .player-scores { gap: 12px; }
+    .player-score-final { min-width: 140px; padding: 14px 20px; }
+  }
+</style>
+</head>
+<body>
+  <header>
+    <h1 id="headerTitle">Claude Jeopardy!</h1>
+    <p class="subtitle" id="subtitle">Learn slash commands, shortcuts, and Claude Code pro moves — game-show style.</p>
+  </header>
+
+  <!-- Start screen -->
+  <div class="start-screen" id="startScreen">
+    <h2>Choose Your Round</h2>
+    <p class="round-help">Four rounds, each with its own categories. Pick where to start.</p>
+    <div class="round-options" id="roundOptions">
+      <button class="round-btn selected" data-round="0">Round 1<br><small>Foundations</small></button>
+      <button class="round-btn" data-round="1">Round 2<br><small>Power User</small></button>
+      <button class="round-btn" data-round="2">Round 3<br><small>Ship Mode</small></button>
+      <button class="round-btn" data-round="3">Round 4<br><small>AI Power Stack</small></button>
+    </div>
+    <h2 style="margin-top:18px;">Choose Players</h2>
+    <p>Daily Double and Final Jeopardy live in every round.</p>
+    <div class="mode-options">
+      <button class="mode-btn selected" data-mode="1p" id="mode1p">1 Player<br><small style="font-size:0.8rem;opacity:0.85;">Solo run</small></button>
+      <button class="mode-btn" data-mode="2p" id="mode2p">2 Players<br><small style="font-size:0.8rem;opacity:0.85;">Pass-and-play</small></button>
+    </div>
+    <button class="start-btn" id="startBtn">Start Game</button>
+  </div>
+
+  <!-- Main game -->
+  <div class="game-container hidden" id="gameContainer">
+    <div class="scoreboard" id="scoreboard"></div>
+    <div class="turn-indicator" id="turnIndicator"></div>
+    <div class="board" id="board"></div>
+  </div>
+
+  <!-- Question modal -->
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-category" id="mCategory"></div>
+        <div class="modal-value" id="mValue"></div>
+      </div>
+      <div class="modal-question" id="mQuestion"></div>
+      <div class="choices" id="mChoices"></div>
+      <button class="poll-toggle" id="pollToggle">📊 Poll the Audience</button>
+      <div class="poll-panel" id="pollPanel">
+        <div class="poll-inputs">
+          <div class="poll-cell"><label>A</label><input type="number" id="pollA" min="0" value="0"></div>
+          <div class="poll-cell"><label>B</label><input type="number" id="pollB" min="0" value="0"></div>
+          <div class="poll-cell"><label>C</label><input type="number" id="pollC" min="0" value="0"></div>
+          <div class="poll-cell"><label>D</label><input type="number" id="pollD" min="0" value="0"></div>
+        </div>
+        <button class="poll-submit" id="pollSubmit">Reveal Results</button>
+        <div class="poll-bars" id="pollBars"></div>
+      </div>
+      <div class="feedback" id="mFeedback"></div>
+      <div class="explanation" id="mExplanation"></div>
+      <button class="close-btn" id="closeBtn" style="display:none;">Next</button>
+      <div class="kbd-hint">
+        <span class="kbd">1</span>–<span class="kbd">4</span> answer · <span class="kbd">Space</span> continue · <span class="kbd">P</span> poll
+      </div>
+    </div>
+  </div>
+
+  <!-- Wager modal (used for Daily Double + Final Jeopardy) -->
+  <div class="modal-bg" id="wagerModal">
+    <div class="modal">
+      <div class="modal-header">
+        <div class="modal-category" id="wCategory"></div>
+        <div class="modal-value" id="wPlayer"></div>
+      </div>
+      <div class="wager-block">
+        <div class="wager-prompt" id="wPrompt"></div>
+        <div class="wager-hint" id="wHint"></div>
+        <input type="number" class="wager-input" id="wagerInput" min="0" />
+        <button class="wager-btn" id="wagerSubmit">Lock In Wager</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Streak badge + flash + screen flash -->
+  <div class="streak-badge" id="streakBadge"></div>
+  <div class="streak-flash" id="streakFlash">
+    <h2 id="streakFlashText">STREAK!</h2>
+    <p id="streakFlashSub">x2 multiplier on next answer</p>
+  </div>
+  <div class="flash-overlay" id="flashOverlay"></div>
+
+  <!-- Daily Double reveal overlay -->
+  <div class="dd-reveal" id="ddReveal">
+    <h2>DAILY<br>DOUBLE!</h2>
+    <p>Click anywhere to wager</p>
+  </div>
+
+  <!-- Final Jeopardy reveal overlay -->
+  <div class="dd-reveal" id="fjReveal">
+    <h2>FINAL<br>JEOPARDY!</h2>
+    <p id="fjRevealText">Click to continue</p>
+  </div>
+
+  <!-- End screen -->
+  <div class="end-screen" id="endScreen">
+    <h2 id="endTitle">Game Over!</h2>
+    <div id="endBody"></div>
+    <div class="rank" id="rank"></div>
+    <div class="end-actions">
+      <button class="reset-btn" id="reviewBtn">Review Misses</button>
+      <button class="reset-btn" id="nextRoundBtn" style="display:none;">Next Round →</button>
+      <button class="reset-btn" onclick="resetGame()">Play Again</button>
+    </div>
+  </div>
+
+  <!-- Review misses screen -->
+  <div class="review-screen" id="reviewScreen">
+    <h2>Review Misses</h2>
+    <p class="review-subtitle">Every question you got wrong — with the WHY.</p>
+    <div id="missList"></div>
+    <div class="review-actions">
+      <button class="reset-btn" id="backToEndBtn">Back to Score</button>
+      <button class="reset-btn" onclick="resetGame()">Play Again</button>
+    </div>
+  </div>
+
+<script>
+/* ============ QUESTIONS ============ */
+let categories = ["Slash Commands", "Keyboard Shortcuts", "Claude Code Basics", "Pro Features"];
+const values = [100, 300, 500];
+
+let questions = {
+  "Slash Commands": {
+    100: [
+      {
+        q: "This slash command shows the list of all available commands in Claude Code.",
+        choices: ["/help", "/list", "/menu", "/commands"],
+        answer: 0,
+        why: "/help is the universal 'I'm lost' command in Claude Code — it prints every slash command available in your current session, including any custom ones you've added."
+      },
+      {
+        q: "This slash command wipes your current conversation and starts fresh.",
+        choices: ["/reset", "/new", "/clear", "/restart"],
+        answer: 2,
+        why: "/clear erases the conversation history so Claude starts with a blank slate — perfect when context gets messy or you're switching topics. /reset and /restart aren't real."
+      },
+      {
+        q: "This slash command signs you into your Anthropic account from the CLI.",
+        choices: ["/signin", "/login", "/auth", "/account"],
+        answer: 1,
+        why: "/login authenticates the CLI against your Anthropic account so it can bill the right plan and access your saved sessions. The matching /logout signs you out."
+      },
+      {
+        q: "Type this slash command to switch between Sonnet, Opus, and Haiku without restarting Claude Code.",
+        choices: ["/swap", "/switch", "/model", "/engine"],
+        answer: 2,
+        why: "/model opens a picker that lets you switch the active Claude model mid-session. Use Opus for big jobs, Haiku for quick edits — no restart needed."
+      }
+    ],
+    300: [
+      {
+        q: "This slash command shows previous conversations so you can pick one up where you left off.",
+        choices: ["/history", "/resume", "/sessions", "/last"],
+        answer: 1,
+        why: "/resume opens a picker of past conversations so you can continue exactly where you stopped — perfect for long projects that span multiple days."
+      },
+      {
+        q: "This slash command compresses a long conversation into a summary so you don't run out of context window.",
+        choices: ["/compact", "/summarize", "/shrink", "/trim"],
+        answer: 0,
+        why: "/compact replaces older turns with a Claude-generated summary, freeing tokens so a long session can keep going. Run it BEFORE you hit the limit — not after."
+      },
+      {
+        q: "Run this slash command in a fresh project and Claude will write a starter CLAUDE.md for you.",
+        choices: ["/setup", "/start", "/init", "/scaffold"],
+        answer: 2,
+        why: "/init scans your repo and writes a starter CLAUDE.md describing the stack, conventions, and common commands — gives Claude useful project context on day one."
+      },
+      {
+        q: "This slash command opens the menu where you connect or disconnect MCP servers like Gmail, Drive, or Notion.",
+        choices: ["/tools", "/mcp", "/servers", "/integrations"],
+        answer: 1,
+        why: "/mcp shows every MCP server connected to your session, lets you authenticate new ones, and disconnect the ones you don't want exposed to the current task."
+      }
+    ],
+    500: [
+      {
+        q: "This slash command launches a multi-agent cloud review of the current branch or PR.",
+        choices: ["/ultrareview", "/megareview", "/review-all", "/pr-audit"],
+        answer: 0,
+        why: "/ultrareview spins up reviewer agents (security, QA, architecture) in the cloud and runs them in parallel against your branch or a PR number. Save it for ship-day — it's billed per run."
+      },
+      {
+        q: "This slash command opens your hooks configuration so you can wire shell commands to events like before-tool-use.",
+        choices: ["/triggers", "/events", "/hooks", "/automations"],
+        answer: 2,
+        why: "/hooks edits the hooks block in settings.json. Hooks let you run shell commands on lifecycle events — that's how you ENFORCE 'every time X happens' without trusting Claude to remember."
+      },
+      {
+        q: "This slash command lets you view and edit Claude's persistent memory files directly.",
+        choices: ["/notes", "/recall", "/memory", "/brain"],
+        answer: 2,
+        why: "/memory opens the memory directory so you can read or edit what Claude remembers across sessions. Saves you from grepping the .claude/projects folder yourself."
+      },
+      {
+        q: "If Claude Code is acting up, this slash command runs a self-diagnostic to surface what's broken.",
+        choices: ["/debug", "/check", "/diagnose", "/doctor"],
+        answer: 3,
+        why: "/doctor checks your auth, connection, MCP servers, hooks, and config. First stop when something feels off — before you start blaming your prompt."
+      }
+    ]
+  },
+
+  "Keyboard Shortcuts": {
+    100: [
+      {
+        q: "Press this single key to cancel whatever Claude is currently doing.",
+        choices: ["Ctrl+C", "Esc", "Ctrl+Z", "Backspace"],
+        answer: 1,
+        why: "Esc is the soft-stop — it interrupts the current generation without killing the session. Ctrl+C actually QUITS the CLI entirely. Remember: Esc = stop, Ctrl+C = quit."
+      },
+      {
+        q: "Press this arrow key to scroll back through your previous prompts.",
+        choices: ["Down Arrow", "Up Arrow", "Left Arrow", "Right Arrow"],
+        answer: 1,
+        why: "Up Arrow walks backward through your prompt history — same as bash or zsh. Way faster than retyping a similar prompt you ran two minutes ago."
+      },
+      {
+        q: "Type this prefix character to run a shell command without leaving the Claude prompt.",
+        choices: ["$", "!", "~", "%"],
+        answer: 1,
+        why: "Starting a line with ! runs the rest as a shell command and pipes the output back into the conversation. Try '!git status' mid-chat — magical."
+      },
+      {
+        q: "Press this key to submit a finished prompt to Claude.",
+        choices: ["Tab", "Enter", "Space", "Ctrl+S"],
+        answer: 1,
+        why: "Enter submits. That's it. Shift+Enter or backslash+Enter give you a multi-line prompt when you need one."
+      }
+    ],
+    300: [
+      {
+        q: "This shortcut toggles Plan Mode so Claude designs before it touches code.",
+        choices: ["Ctrl+P", "Shift+Tab", "Alt+M", "Ctrl+/"],
+        answer: 1,
+        why: "Shift+Tab cycles through Claude's modes — including Plan Mode, which forces a full architecture plan before any file edits. Huge for complex changes."
+      },
+      {
+        q: "Type this character at the start of your message to quickly add a one-line memory entry.",
+        choices: ["#", "@", "!", "+"],
+        answer: 0,
+        why: "# is the memory shortcut. Starting your message with # tells Claude to save that line directly into the project memory file — no slash command needed."
+      },
+      {
+        q: "While typing, press this key to accept the autocomplete suggestion Claude is showing.",
+        choices: ["Enter", "Tab", "Right Arrow", "Space"],
+        answer: 1,
+        why: "Tab accepts the ghost-text autocomplete. Same convention as VS Code's Copilot — keeps your fingers on the home row."
+      },
+      {
+        q: "Press this combo to immediately QUIT the entire Claude CLI process — not just cancel the current action.",
+        choices: ["Ctrl+X", "Ctrl+C", "Alt+F4", "Ctrl+Q"],
+        answer: 1,
+        why: "Ctrl+C kills the Claude Code process and drops you back to your shell. Use Esc if you just want to stop the current generation but keep the session alive."
+      }
+    ],
+    500: [
+      {
+        q: "Type this character to insert a file path with autocomplete in your prompt.",
+        choices: ["#", "@", "$", "&"],
+        answer: 1,
+        why: "Typing @ opens a file-picker dropdown — the fastest way to reference files in a prompt. # is for memory; $ and & do nothing special."
+      },
+      {
+        q: "Press this key TWICE quickly to rewind the conversation and edit a previous prompt.",
+        choices: ["Tab Tab", "Ctrl+R", "Esc Esc", "Backspace Backspace"],
+        answer: 2,
+        why: "Double-Esc rewinds your conversation to the previous user prompt so you can revise it. Way better than abandoning the thread when one prompt went sideways."
+      },
+      {
+        q: "Press this combo to clear the visible terminal screen WITHOUT wiping your Claude conversation.",
+        choices: ["Ctrl+K", "Ctrl+L", "Ctrl+Del", "Ctrl+End"],
+        answer: 1,
+        why: "Ctrl+L is the universal Unix shortcut to redraw a clean terminal screen. Your Claude session keeps its context — only the visual scrollback gets cleared."
+      }
+    ]
+  },
+
+  "Claude Code Basics": {
+    100: [
+      {
+        q: "Drop this file in your project to give Claude persistent project-level instructions.",
+        choices: ["INSTRUCTIONS.txt", "claude.config.js", "CLAUDE.md", "README.md"],
+        answer: 2,
+        why: "CLAUDE.md auto-loads into every session inside that project. Use it for stack info, conventions, and 'always do X' rules. README.md is for humans; CLAUDE.md is for Claude."
+      },
+      {
+        q: "Claude Code keeps its global config in this hidden folder under your home directory.",
+        choices: ["~/.anthropic/", "~/.claude/", "~/.config/claude/", "~/Library/Claude/"],
+        answer: 1,
+        why: "~/.claude/ is the canonical home for global skills, agents, commands, and settings. Each project also has its OWN .claude/ for project-specific overrides."
+      },
+      {
+        q: "This is the name of the AI company that makes Claude.",
+        choices: ["OpenAI", "DeepMind", "Anthropic", "xAI"],
+        answer: 2,
+        why: "Anthropic — founded in 2021 by former OpenAI researchers, focused on AI safety. They make Claude, the API, and the Claude Code CLI you're using right now."
+      },
+      {
+        q: "Read, Write, Edit, Grep, Glob, and ___ are Claude's six core file/system tools. Fill in the blank.",
+        choices: ["Shell", "Bash", "Exec", "Run"],
+        answer: 1,
+        why: "Bash is the canonical tool name in Claude Code. It runs shell commands and is sandboxed by the permission system. The others sound right but aren't the official tool ID."
+      }
+    ],
+    300: [
+      {
+        q: "These are specialized helpers Claude can dispatch for focused, parallel tasks.",
+        choices: ["Workers", "Subagents", "Modules", "Plugins"],
+        answer: 1,
+        why: "Subagents are mini-Claudes with their own system prompt and tool access. The main agent dispatches them for research, code review, or specialized work — and they can run in parallel."
+      },
+      {
+        q: "Project-level config — including hooks, allowed tools, and env vars — lives in a JSON file named after THIS word inside .claude/.",
+        choices: ["config", "settings", "project", "claude"],
+        answer: 1,
+        why: "settings.json (and settings.local.json for personal overrides) lives in .claude/ and controls hooks, permissions, statusline, and env. Checked into git so the whole team shares the setup."
+      },
+      {
+        q: "These reusable instruction packages can be invoked mid-conversation — examples include 'graphic-artist' and 'writing-emails'.",
+        choices: ["Tools", "Skills", "Plugins", "Modes"],
+        answer: 1,
+        why: "Skills are markdown bundles in .claude/skills/ (project) or ~/.claude/skills/ (global). Each has its own SKILL.md and can include reference files Claude loads on demand."
+      },
+      {
+        q: "Custom slash commands you define in .claude/commands/ are written in this file format.",
+        choices: [".json", ".yaml", ".md", ".toml"],
+        answer: 2,
+        why: "Slash commands are markdown files with YAML frontmatter declaring name, description, and arguments. The body is the prompt that runs when you type the command."
+      }
+    ],
+    500: [
+      {
+        q: "This acronym names the open protocol that lets Claude talk to external tools like Gmail, Drive, and Notion.",
+        choices: ["API", "MCP", "RPC", "SDK"],
+        answer: 1,
+        why: "MCP = Model Context Protocol. Anthropic's open standard for connecting AI to outside systems. Each integration is an 'MCP server' — Gmail, Notion, Stripe, your own database, anything."
+      },
+      {
+        q: "These let you run shell commands automatically at lifecycle events like SessionStart, UserPromptSubmit, or PreToolUse.",
+        choices: ["Triggers", "Hooks", "Listeners", "Events"],
+        answer: 1,
+        why: "Hooks live in settings.json and fire on specific events. They're how you ENFORCE behaviors ('every time the user submits a prompt, run X') instead of trusting Claude to remember."
+      },
+      {
+        q: "This is the Claude Code mode where the agent can edit files freely but still needs permission for shell commands.",
+        choices: ["Bypass Permissions", "Accept Edits", "Plan Mode", "Auto Mode"],
+        answer: 1,
+        why: "Accept Edits removes the 'apply this edit?' prompt while still gating Bash commands. Useful for big refactors where every approval slows you down — but you keep a hand on the kill switch for shell ops."
+      },
+      {
+        q: "This Anthropic feature dramatically reduces cost on long-running sessions by reusing previously-sent context blocks.",
+        choices: ["Memory Compression", "Prompt Caching", "Context Recycling", "Token Reuse"],
+        answer: 1,
+        why: "Prompt Caching marks system prompts and tool definitions as cacheable. On follow-up turns within 5 minutes, you pay roughly 10% of the input cost for those cached blocks instead of full price."
+      }
+    ]
+  },
+
+  "Pro Features": {
+    100: [
+      {
+        q: "Type this command in your terminal to start a brand new Claude Code session.",
+        choices: ["claude", "cc start", "anthropic", "open claude"],
+        answer: 0,
+        why: "Just type 'claude' in any terminal — that's the whole command. It opens Claude Code in your current working directory and auto-loads any CLAUDE.md it finds."
+      },
+      {
+        q: "This is the name of Anthropic's smallest, fastest Claude model — designed for quick, low-cost tasks.",
+        choices: ["Opus", "Sonnet", "Haiku", "Whisper"],
+        answer: 2,
+        why: "The lineup is Haiku (small, fast) → Sonnet (balanced) → Opus (most capable). Haiku is great for batch processing, classifiers, and lightweight assistants where speed beats raw intelligence."
+      },
+      {
+        q: "This tool lets Claude fetch the live contents of a URL into the conversation.",
+        choices: ["HttpGet", "WebFetch", "BrowserOpen", "FetchUrl"],
+        answer: 1,
+        why: "WebFetch grabs a page's text so Claude can read docs, articles, or APIs that aren't in its training data. WebSearch is the sibling for fresh search queries."
+      },
+      {
+        q: "When you're done with a Claude session, this slash command signs you out cleanly.",
+        choices: ["/quit", "/logout", "/signout", "/bye"],
+        answer: 1,
+        why: "/logout pairs with /login — drops your auth tokens so the next time you start Claude Code you'll have to sign back in. Use it on a shared machine."
+      }
+    ],
+    300: [
+      {
+        q: "Skills, slash commands, and hooks all live inside this hidden directory.",
+        choices: [".vscode/", ".claude/", ".anthropic/", "node_modules/"],
+        answer: 1,
+        why: "The .claude/ folder is Claude Code's home base in a project. Subagents in .claude/agents/, custom commands in .claude/commands/, settings in .claude/settings.json. Hidden but version-controllable."
+      },
+      {
+        q: "This slash command creates a recurring Claude routine that fires on a cron schedule.",
+        choices: ["/cron", "/schedule", "/routine", "/timer"],
+        answer: 1,
+        why: "/schedule sets up scheduled remote agents (a.k.a. routines) that run autonomously on a cron expression. Great for daily briefs, weekly digests, or 'check the deploy every hour'."
+      },
+      {
+        q: "When Claude needs current web information, it uses this tool to run a fresh search query.",
+        choices: ["GoogleQuery", "WebSearch", "Bing", "SearchEngine"],
+        answer: 1,
+        why: "WebSearch returns a list of search results Claude can then dig into with WebFetch. The combo gives Claude effectively-live information beyond its training cutoff."
+      },
+      {
+        q: "This tool dispatches a subagent to work on a task — and supports run_in_background to do it asynchronously.",
+        choices: ["Dispatch", "Agent", "Spawn", "Delegate"],
+        answer: 1,
+        why: "The Agent tool launches a subagent with its own system prompt and tool access. Set run_in_background:true and you can keep working while it churns — you'll get notified when it finishes."
+      }
+    ],
+    500: [
+      {
+        q: "This tool lets Claude pause and ask YOU multiple-choice questions mid-task.",
+        choices: ["UserPrompt", "AskUserQuestion", "InputBox", "ChoicePicker"],
+        answer: 1,
+        why: "AskUserQuestion is the official tool — Claude presents up to 4 options (single or multi-select) with descriptions and previews. It's how a good agent stays collaborative instead of guessing."
+      },
+      {
+        q: "This tool lets Claude pause execution and resume the same conversation hours or days later on a schedule.",
+        choices: ["SleepTimer", "ScheduleWakeup", "ResumeLater", "CronCreate"],
+        answer: 1,
+        why: "ScheduleWakeup tells the harness 'wake me up in N seconds with this prompt.' Powers /loop and other long-running, self-pacing workflows without burning tokens while idle."
+      },
+      {
+        q: "This is the name of the feature where Claude reasons more deeply before answering — visible as a 'thinking' block.",
+        choices: ["Deep Thought", "Thinking Mode", "Extended Thinking", "Reasoning"],
+        answer: 2,
+        why: "Extended Thinking lets the model spend more compute on internal reasoning before producing the user-facing answer. Adjust the budget — more thinking time = better answers on hard problems."
+      },
+      {
+        q: "This tool watches a long-running background process and streams notifications to Claude as new output appears.",
+        choices: ["Watch", "Monitor", "Tail", "Stream"],
+        answer: 1,
+        why: "Monitor follows a background task — each new stdout line wakes Claude up. Pair it with run_in_background to build 'wait for the CI run, then react' workflows without polling."
+      }
+    ]
+  }
+};
+
+/* ============ ROUND BANKS (multi-round support) ============ */
+// Round 1 reuses the categories/questions defined above.
+// Rounds 2+ each get their own categories + question bank.
+const ROUND_BANKS = [
+  {
+    name: "Round 1: Foundations",
+    subtitle: "Slash commands, shortcuts, basics, and pro features.",
+    categories: categories,
+    questions: questions
+  },
+  {
+    name: "Round 2: Power User",
+    subtitle: "Hooks, MCP, subagents, settings.json.",
+    categories: ["Hooks & Events", "MCP Servers", "Subagents", "Settings & Config"],
+    questions: {
+      "Hooks & Events": {
+        100: [
+          {
+            q: "These automatically run shell commands at specific lifecycle moments in Claude Code.",
+            choices: ["Triggers", "Hooks", "Watchers", "Listeners"],
+            answer: 1,
+            why: "Hooks live in settings.json under a 'hooks' block. They wire shell commands to events like SessionStart, UserPromptSubmit, or PreToolUse — that's how you ENFORCE behaviors instead of trusting Claude to remember."
+          },
+          {
+            q: "Hooks are configured inside THIS file in your .claude/ directory.",
+            choices: ["hooks.json", "settings.json", "events.json", ".claude.yml"],
+            answer: 1,
+            why: "settings.json (or settings.local.json for personal overrides) holds the 'hooks' block. Same file controls permissions, statusline, and env vars."
+          },
+          {
+            q: "This hook event fires every time YOU send a message to Claude.",
+            choices: ["UserMessageHook", "UserPromptSubmit", "OnInput", "BeforeChat"],
+            answer: 1,
+            why: "UserPromptSubmit fires the moment you press Enter on a prompt. Common use: append context, run a linter, or set environment state before Claude sees the request."
+          }
+        ],
+        300: [
+          {
+            q: "This hook event fires BEFORE Claude calls any tool — letting you block or modify the call.",
+            choices: ["PreToolUse", "BeforeAction", "ToolGuard", "OnToolRequest"],
+            answer: 0,
+            why: "PreToolUse runs before Claude executes Bash, Edit, Write, etc. Common use: block destructive commands, log every tool call, or require approval for risky operations."
+          },
+          {
+            q: "This hook event fires once per session when Claude Code first boots up.",
+            choices: ["OnStart", "Initialize", "SessionStart", "BootHook"],
+            answer: 2,
+            why: "SessionStart fires at the very beginning of a session. Common use: print a welcome banner, ensure dotfiles exist, refresh tokens, or load runtime config Claude needs."
+          },
+          {
+            q: "If a hook exits with this status code, Claude treats it as a HARD BLOCK and refuses to proceed.",
+            choices: ["0", "1", "2", "127"],
+            answer: 2,
+            why: "Exit code 2 is the hard-block signal in Claude Code hooks. The hook's stderr becomes the block message. Exit 0 = allow + continue, exit 1 = warn + continue, exit 2 = hard block."
+          }
+        ],
+        500: [
+          {
+            q: "Hook entries declare what kind of command to run via THIS field on the hook object.",
+            choices: ["type", "kind", "runner", "exec"],
+            answer: 0,
+            why: "Hook entries have a 'type' field — usually 'command' for shell. The 'matcher' field is what scopes when the hook applies (e.g., matcher: 'Bash' for PreToolUse on Bash only)."
+          },
+          {
+            q: "This hook event fires AFTER a tool runs — useful for logging or post-processing the result.",
+            choices: ["PostToolUse", "OnComplete", "AfterAction", "ToolResult"],
+            answer: 0,
+            why: "PostToolUse runs after a tool call finishes. Common use: log all Bash commands, audit Write/Edit operations, or post-process tool output before Claude sees it."
+          },
+          {
+            q: "This hook event fires when Claude is about to STOP — meaning the agent has finished its turn.",
+            choices: ["EndTurn", "Stop", "OnFinish", "TurnComplete"],
+            answer: 1,
+            why: "Stop fires right before Claude declares its turn done. Common use: run cleanup, save state, post a notification, or even force Claude to keep going with stdout-injected instructions."
+          }
+        ]
+      },
+      "MCP Servers": {
+        100: [
+          {
+            q: "MCP stands for THIS — Anthropic's open protocol for connecting AI to outside systems.",
+            choices: ["Multi-Channel Protocol", "Model Context Protocol", "Modular Compute Plugin", "Managed Connector Platform"],
+            answer: 1,
+            why: "Model Context Protocol — Anthropic's open standard for AI-to-tool integration. Each integration is an 'MCP server,' and Claude calls its tools through the protocol just like built-in tools."
+          },
+          {
+            q: "Use this slash command to see every MCP server connected to your session.",
+            choices: ["/mcp", "/servers", "/integrations", "/tools"],
+            answer: 0,
+            why: "/mcp shows every server, its connection status, and lets you authenticate, disconnect, or refresh tokens. First stop when an MCP tool isn't working."
+          },
+          {
+            q: "MCP servers configured per-project live in this dotfile at the repo root.",
+            choices: [".mcp.json", "mcp.config.js", "claude-mcp.yaml", ".mcprc"],
+            answer: 0,
+            why: ".mcp.json at the repo root defines project-scoped MCP servers. Checked into git so every contributor on the project gets the same integrations."
+          }
+        ],
+        300: [
+          {
+            q: "Anthropic-hosted MCP connectors you authorized at claude.ai use this tool-name prefix.",
+            choices: ["mcp__anthropic_", "mcp__hosted_", "mcp__claude_ai_", "mcp__connector_"],
+            answer: 2,
+            why: "The 'mcp__claude_ai_*' prefix marks first-party hosted connectors authorized via claude.ai. They get bridged into Claude Code automatically when you're signed in with the same account."
+          },
+          {
+            q: "This file in your home directory is the global MCP config across ALL projects.",
+            choices: ["~/.claude.json", "~/.mcp.json", "~/.anthropic/mcp.json", "~/.config/mcp.json"],
+            answer: 0,
+            why: "~/.claude.json holds your global (user-scope) MCP config. Project-scoped servers go in <repo>/.mcp.json. Both get loaded and merged at session start."
+          },
+          {
+            q: "MCP servers communicate with Claude Code over THIS transport by default.",
+            choices: ["HTTP", "WebSocket", "stdio", "gRPC"],
+            answer: 2,
+            why: "stdio is the default MCP transport — the server is a child process and Claude pipes JSON-RPC messages over stdin/stdout. SSE and HTTP transports exist for remote servers, but stdio is the baseline."
+          }
+        ],
+        500: [
+          {
+            q: "If an MCP tool fails with 'insufficient scopes,' the fix is to re-authorize the connector with THIS.",
+            choices: ["broader OAuth scopes", "admin tokens", "session permissions", "an API key"],
+            answer: 0,
+            why: "Insufficient scopes means the OAuth token Claude has doesn't include the permission the tool needs (e.g., 'compose' for Gmail draft create). Disconnect at claude.ai, reconnect, and grant the broader scopes during the OAuth flow."
+          },
+          {
+            q: "When you add a new MCP server with 'claude mcp add', it goes into the config at THIS scope by default.",
+            choices: ["project", "user", "system", "local"],
+            answer: 1,
+            why: "'claude mcp add' adds the server at USER scope (~/.claude.json) by default — available across all projects. Add --project to scope it to a single repo via .mcp.json."
+          },
+          {
+            q: "MCP tools that aren't pre-loaded require Claude to invoke THIS first to fetch their schema.",
+            choices: ["LoadTool", "ToolSearch", "ImportTool", "ToolDiscover"],
+            answer: 1,
+            why: "ToolSearch loads deferred-tool schemas mid-session. Query 'select:<tool_name>' returns the JSON schema so the tool becomes callable. Without it, calling a deferred tool throws InputValidationError."
+          }
+        ]
+      },
+      "Subagents": {
+        100: [
+          {
+            q: "A subagent is defined as a file with this extension in .claude/agents/.",
+            choices: [".json", ".yaml", ".md", ".js"],
+            answer: 2,
+            why: "Every subagent is a markdown file with YAML frontmatter on top. The frontmatter declares name, description, tools, and optional model override. The body is the system prompt."
+          },
+          {
+            q: "You launch a subagent from the main conversation using THIS tool.",
+            choices: ["Dispatch", "Agent", "Subagent", "Run"],
+            answer: 1,
+            why: "The Agent tool spawns a subagent with its own context window and tool access. Pass description, prompt, and subagent_type. The subagent runs and returns a final message back to the parent."
+          },
+          {
+            q: "Subagent frontmatter has a 'tools' field that controls THIS aspect of the subagent.",
+            choices: ["which subagents it can spawn", "which tools it can use", "which models it can call", "which files it can read"],
+            answer: 1,
+            why: "The 'tools' field restricts what tools the subagent can call. Best practice: give it exactly the tools it needs, no more. A research agent doesn't need Edit or Write."
+          }
+        ],
+        300: [
+          {
+            q: "To run a subagent without blocking the main conversation, set THIS parameter to true.",
+            choices: ["async", "background", "run_in_background", "deferred"],
+            answer: 2,
+            why: "run_in_background:true on the Agent tool makes the subagent run asynchronously. You get notified when it finishes — perfect for long research tasks while you continue other work."
+          },
+          {
+            q: "Subagents can be defined per-project (in .claude/agents/) or globally in THIS directory.",
+            choices: ["~/.claude/agents/", "~/claude_agents/", "~/.anthropic/agents/", "/etc/claude/agents/"],
+            answer: 0,
+            why: "~/.claude/agents/ holds global subagents available across all projects. Project-scoped agents (.claude/agents/) override globals when names collide."
+          },
+          {
+            q: "Subagents can override THIS frontmatter field to use a different Claude model than the parent.",
+            choices: ["model", "engine", "backend", "llm"],
+            answer: 0,
+            why: "model: 'haiku' (or 'sonnet' or 'opus') in subagent frontmatter forces that specific model. Cost optimization: use Haiku for cheap classification subagents while the parent runs on Opus."
+          }
+        ],
+        500: [
+          {
+            q: "Subagents have their own isolated copy of THIS — they don't inherit the parent's running state.",
+            choices: ["working directory", "context window", "git branch", "file handles"],
+            answer: 1,
+            why: "Each subagent gets its own context window. They cannot see your conversation. That's why prompts must be self-contained: include all necessary background, file paths, and decisions."
+          },
+          {
+            q: "To give a subagent an isolated git checkout instead of touching your working tree, use this isolation option.",
+            choices: ["branch", "fork", "worktree", "shadow"],
+            answer: 2,
+            why: "isolation:'worktree' on the Agent tool creates a temporary git worktree on a new branch. The subagent works in isolation; the worktree auto-cleans if no changes, otherwise the path is returned."
+          },
+          {
+            q: "When dispatching multiple INDEPENDENT subagents in parallel, you should put them in THIS many messages.",
+            choices: ["one per message", "a single message with all calls", "first sequential then parallel", "back-to-back messages"],
+            answer: 1,
+            why: "Put all Agent calls in a SINGLE message with multiple tool-use blocks. That fires them in parallel. Sending separate messages serializes them and wastes wall-clock."
+          }
+        ]
+      },
+      "Settings & Config": {
+        100: [
+          {
+            q: "The main settings file for Claude Code in a project lives at this exact path.",
+            choices: [".claude/settings.json", "claude.config.json", ".claude/config.json", "settings.claude.json"],
+            answer: 0,
+            why: ".claude/settings.json is the canonical project config — checked into git, shared by the team. Personal overrides go in .claude/settings.local.json (gitignored)."
+          },
+          {
+            q: "Your personal, machine-specific settings overrides go in this file.",
+            choices: ["settings.local.json", "settings.user.json", "settings.private.json", "settings.override.json"],
+            answer: 0,
+            why: ".claude/settings.local.json is for stuff you don't want to commit — local paths, personal hooks, debug flags. Add it to .gitignore. Loaded AFTER settings.json so it wins on conflicts."
+          },
+          {
+            q: "Global settings (across all projects) live in THIS directory.",
+            choices: ["~/.config/claude/", "~/.claude/", "~/.anthropic/", "/etc/claude/"],
+            answer: 1,
+            why: "~/.claude/ is the global home. settings.json there applies to every project unless a project's .claude/settings.json overrides it. Same goes for global skills, agents, and commands."
+          }
+        ],
+        300: [
+          {
+            q: "The 'permissions' block in settings.json controls which tools require THIS before running.",
+            choices: ["a hook fire", "user approval", "an audit log", "an env check"],
+            answer: 1,
+            why: "Permissions decide which tools auto-run vs. prompt for approval. allow lists run silently, deny lists block, default asks each time. Bash and MCP calls are the most common targets."
+          },
+          {
+            q: "The 'env' block in settings.json sets environment variables that Claude inherits when running THIS kind of action.",
+            choices: ["LLM calls", "shell commands", "git operations", "file reads"],
+            answer: 1,
+            why: "The env block injects environment variables into shell commands Claude runs. Common use: set API keys, project paths, or feature flags without exposing them in the prompt."
+          },
+          {
+            q: "To run a custom shell command on every UserPromptSubmit, you edit this top-level key in settings.json.",
+            choices: ["commands", "hooks", "triggers", "events"],
+            answer: 1,
+            why: "The 'hooks' key wires UserPromptSubmit (and other events) to shell commands. settings.json → hooks → UserPromptSubmit → [{type:'command', command:'your-script.sh'}]."
+          }
+        ],
+        500: [
+          {
+            q: "This settings.json key configures the bottom-of-terminal status bar showing branch, model, or custom text.",
+            choices: ["statusbar", "statusline", "footer", "prompt"],
+            answer: 1,
+            why: "The 'statusline' setting points to a script that renders the bottom-of-terminal indicator. Output lines become status segments — git branch, current model, token usage, anything."
+          },
+          {
+            q: "Settings.json can include THIS field to force a specific Claude model as the project default.",
+            choices: ["defaultModel", "model", "engine", "llm"],
+            answer: 1,
+            why: "'model' in settings.json sets the project's default. Useful when one repo needs Opus for complexity but another should default to Haiku. Overridable per-session with /model."
+          },
+          {
+            q: "This bash command lists every MCP server configured at user-scope from the terminal.",
+            choices: ["claude mcp ls", "claude mcp list", "claude mcp show", "claude mcp status"],
+            answer: 1,
+            why: "'claude mcp list' prints all user-scope MCP servers and their connection status. Add --project to also include project-scoped ones from .mcp.json."
+          }
+        ]
+      }
+    }
+  },
+  {
+    name: "Round 3: Ship Mode",
+    subtitle: "Git worktrees, plan mode, debugging, permissions.",
+    categories: ["Git & Worktrees", "Plan Mode", "Debug & Doctor", "Tools & Permissions"],
+    questions: {
+      "Git & Worktrees": {
+        100: [
+          {
+            q: "A git worktree is essentially THIS — letting you check out two branches at the same time.",
+            choices: ["a clone", "a second working directory on the same repo", "a backup", "a branch alias"],
+            answer: 1,
+            why: "Worktrees are additional working directories sharing the same .git store. Each can be on a different branch. Faster than cloning, doesn't duplicate object storage."
+          },
+          {
+            q: "Use THIS subcommand to create a new git worktree.",
+            choices: ["git worktree add", "git worktree new", "git branch --worktree", "git checkout --tree"],
+            answer: 0,
+            why: "'git worktree add <path> <branch>' is the command. Pair with --detach for an experimental checkout without creating a branch. List existing with 'git worktree list'."
+          },
+          {
+            q: "Claude Code's Agent tool spins up a worktree when you set THIS parameter.",
+            choices: ["isolation: 'worktree'", "branch: 'new'", "sandbox: true", "isolated: true"],
+            answer: 0,
+            why: "isolation:'worktree' on the Agent tool tells Claude Code to create a temporary worktree on a new branch for the subagent to work in. Cleanup is automatic if no changes are made."
+          }
+        ],
+        300: [
+          {
+            q: "When the Agent tool finishes and made NO changes, the worktree gets THIS treatment.",
+            choices: ["kept for audit", "auto-cleaned up", "committed empty", "pushed to remote"],
+            answer: 1,
+            why: "Empty-result worktrees auto-delete to keep the working tree clean. If the agent made changes, the worktree path and branch are returned in the result so you can review them."
+          },
+          {
+            q: "Use this command to remove a worktree once you're done with it.",
+            choices: ["git worktree rm", "git worktree delete", "git worktree remove", "git worktree clean"],
+            answer: 2,
+            why: "'git worktree remove <path>' is the correct subcommand. Add --force if there are uncommitted changes you really want to nuke. 'rm' and 'delete' aren't valid subcommands."
+          },
+          {
+            q: "You CANNOT check out THIS in two worktrees of the same repo at the same time.",
+            choices: ["the same branch", "the same tag", "the same commit", "the same author"],
+            answer: 0,
+            why: "Git refuses to check out the same branch in two worktrees simultaneously to prevent ref confusion. Use --detach if you really want the same commit in two places."
+          }
+        ],
+        500: [
+          {
+            q: "Worktrees share THIS folder under the hood, so they don't duplicate disk for object storage.",
+            choices: [".git/objects", ".git/refs", ".git/logs", ".git/hooks"],
+            answer: 0,
+            why: ".git/objects (the content-addressed object store) is shared. That's why worktrees are cheap. Each worktree gets its own HEAD, index, and refs at .git/worktrees/<name>/."
+          },
+          {
+            q: "Pair the Agent tool's worktree isolation with THIS pattern to safely run AI on big refactors.",
+            choices: ["fan-out subagents", "parallel branches", "dispatch and review", "spawn-test-merge"],
+            answer: 1,
+            why: "Parallel branches via worktrees let you spawn multiple subagents on different solutions to the same problem. Diff their outcomes. Merge the winner. Throw away the losers. No working-tree pollution."
+          },
+          {
+            q: "When the Agent returns with a worktree, the result includes THIS so you can inspect what it did.",
+            choices: ["the diff inline", "the worktree path and branch name", "a screenshot", "a commit SHA"],
+            answer: 1,
+            why: "The Agent tool returns the worktree path and branch when changes were made. You then 'cd' there to review, run tests, or 'git merge <branch>' if you want to keep the work."
+          }
+        ]
+      },
+      "Plan Mode": {
+        100: [
+          {
+            q: "Press THIS keyboard combo to cycle into Plan Mode.",
+            choices: ["Ctrl+P", "Shift+Tab", "Alt+M", "Cmd+P"],
+            answer: 1,
+            why: "Shift+Tab cycles through Claude Code modes — including Plan Mode. Hit it once to enter, again to leave. No menu, no slash command needed."
+          },
+          {
+            q: "In Plan Mode, Claude is restricted from doing THIS.",
+            choices: ["reading files", "running tests", "editing files", "asking questions"],
+            answer: 2,
+            why: "Plan Mode locks out file edits, writes, and other mutating actions. Claude can still read, grep, glob, and ask clarifying questions — it builds a plan, you approve, THEN work happens."
+          },
+          {
+            q: "When Claude has finished planning, it presents the plan via THIS tool.",
+            choices: ["WritePlan", "ExitPlanMode", "ApprovePlan", "ShowPlan"],
+            answer: 1,
+            why: "ExitPlanMode is the official tool. It surfaces the plan for approval. You can accept, reject, or ask for revisions. Only after approval does Claude leave Plan Mode and start executing."
+          }
+        ],
+        300: [
+          {
+            q: "Plan Mode is most useful when a task touches THIS many files or affects multiple systems.",
+            choices: ["just one", "a few but trivial", "many files / multi-step", "doesn't matter, always use it"],
+            answer: 2,
+            why: "Plan Mode shines on multi-file, multi-step work where one wrong assumption snowballs. For a one-line typo, it's overhead. The win is forcing alignment BEFORE Claude burns tokens implementing the wrong thing."
+          },
+          {
+            q: "In Plan Mode, you can use THIS tool to clarify requirements without leaving the mode.",
+            choices: ["AskUserQuestion", "ClarifyTool", "InputBox", "DialogPrompt"],
+            answer: 0,
+            why: "AskUserQuestion works inside Plan Mode. Use it to surface ambiguity (which approach? which library?) before finalizing the plan. Don't use it just to ask 'is my plan ready?' — use ExitPlanMode for that."
+          },
+          {
+            q: "Plan Mode plans should NOT include THIS, per Claude Code best practice.",
+            choices: ["file paths", "code snippets", "implementation details for hypothetical futures", "test plans"],
+            answer: 2,
+            why: "Plans solve the actual task — not hypothetical futures or 'just in case' abstractions. Three similar lines beat a premature abstraction. The plan is for THIS feature, not the next ten."
+          }
+        ],
+        500: [
+          {
+            q: "If you need to clarify requirements before planning, use THIS process skill first.",
+            choices: ["brainstorming", "research", "ideation", "scoping"],
+            answer: 0,
+            why: "The 'brainstorming' skill (from superpowers) is the canonical pre-plan exploration. Use it when creating features, building components, or adding functionality. Plan Mode runs AFTER brainstorming when there's something concrete to design."
+          },
+          {
+            q: "Plans should be 'goal-backward' — meaning they should start from THIS.",
+            choices: ["the first file to edit", "the user-facing outcome / acceptance criteria", "the test suite", "the easiest change"],
+            answer: 1,
+            why: "Goal-backward planning starts from acceptance criteria — what does success LOOK like? — and works back to file changes. That way you don't ship 100% of the tasks but only 60% of the outcome."
+          },
+          {
+            q: "Plans for trivial one-line fixes should be THIS.",
+            choices: ["the same as for big features", "skipped, no plan needed", "written but ignored", "in JSON format"],
+            answer: 1,
+            why: "Plan Mode is overhead for trivial fixes. A one-line typo doesn't need a plan — just fix it. Reserve planning for tasks where one wrong assumption costs hours."
+          }
+        ]
+      },
+      "Debug & Doctor": {
+        100: [
+          {
+            q: "This slash command runs Claude Code's self-diagnostic.",
+            choices: ["/doctor", "/diagnose", "/check", "/debug"],
+            answer: 0,
+            why: "/doctor checks auth, MCP connection status, hook health, and config. First stop when something feels off — way before you start blaming your prompt."
+          },
+          {
+            q: "If /doctor reveals an expired auth token, the fix is to run THIS slash command.",
+            choices: ["/refresh", "/reauth", "/login", "/token"],
+            answer: 2,
+            why: "/login forces a fresh OAuth flow. /logout first if you want to switch accounts. /refresh and /reauth aren't real Claude Code commands."
+          },
+          {
+            q: "If an MCP tool isn't appearing, the first thing to check is THIS slash command's output.",
+            choices: ["/mcp", "/tools", "/servers", "/help"],
+            answer: 0,
+            why: "/mcp shows every MCP server's connection status. Disconnected? Wrong config path? Server crashed? It tells you. Way more targeted than /doctor for MCP-specific issues."
+          }
+        ],
+        300: [
+          {
+            q: "When Claude says a tool isn't loaded, the typical fix is to invoke THIS first.",
+            choices: ["ToolSearch with select:<name>", "ImportTool", "/reload", "/tools refresh"],
+            answer: 0,
+            why: "Deferred tools need ToolSearch to load their schema before they can be called. Query 'select:<tool_name>' fetches the JSON schema and makes the tool callable for the rest of the session."
+          },
+          {
+            q: "Claude Code's session transcripts live in THIS directory by default.",
+            choices: ["~/.claude/logs/", "~/.claude/projects/", "/tmp/claude/", "~/Library/Logs/Claude/"],
+            answer: 1,
+            why: "~/.claude/projects/<encoded-path>/ holds conversation transcripts, memory, and session metadata per project. The 'projects' directory mirrors your filesystem with paths encoded."
+          },
+          {
+            q: "If a Bash command keeps prompting for approval, the fix is to add it to THIS in settings.json.",
+            choices: ["allowlist under permissions", "trustedCommands", "hooks/auto-approve", "env/permitted"],
+            answer: 0,
+            why: "settings.json → permissions → allow lets you whitelist exact commands or patterns like 'Bash(npm:*)'. Use carefully — broad allows ('Bash(rm:*)') are a security hole. Specific is better."
+          }
+        ],
+        500: [
+          {
+            q: "When Claude Code is silently doing nothing, THIS file is your fastest debugging clue.",
+            choices: ["~/.claude/lastrun.log", "the project's CLAUDE.md", "settings.local.json", "the session transcript at ~/.claude/projects/.../sessions/"],
+            answer: 3,
+            why: "The session transcript shows exactly what tools Claude called, what they returned, and what it's thinking about. Beats guessing from the UI when the agent appears stuck."
+          },
+          {
+            q: "If a hook blocks every tool call, the most likely root cause is the hook exits with THIS code.",
+            choices: ["0", "1", "2", "127"],
+            answer: 2,
+            why: "Exit code 2 = hard block. If a hook accidentally always exits 2 (a typo in its matcher pattern matching everything, for instance), it will block every tool call. Check the hook's logic and matcher scope."
+          },
+          {
+            q: "When MCP authentication seems fine but a tool returns 'insufficient scopes,' the issue is THIS.",
+            choices: ["the tool is too new", "the OAuth token's granted scopes don't cover the action", "Claude doesn't have permission", "the MCP server is down"],
+            answer: 1,
+            why: "OAuth scopes are granted at connect time. If the connector was authorized with only 'read' scopes but the tool tries to write, you get 'insufficient scopes.' Fix: disconnect, reconnect, grant write scopes during the OAuth flow."
+          }
+        ]
+      },
+      "Tools & Permissions": {
+        100: [
+          {
+            q: "These six are the core file and system tools in Claude Code: Read, Write, Edit, Grep, Glob, and THIS.",
+            choices: ["Shell", "Bash", "Exec", "Cmd"],
+            answer: 1,
+            why: "Bash is the canonical tool name. It runs shell commands, gated by the permission system. Read/Write/Edit handle files; Grep/Glob handle search; Bash is everything else."
+          },
+          {
+            q: "To search the codebase by FILE PATH pattern, use THIS tool.",
+            choices: ["Grep", "Glob", "Find", "Search"],
+            answer: 1,
+            why: "Glob matches file paths by pattern (e.g., 'src/**/*.ts'). Grep is for searching CONTENT. Don't reach for shell 'find' — Glob is faster and gives Claude proper file matches."
+          },
+          {
+            q: "To search file CONTENT by regex, use THIS tool.",
+            choices: ["Grep", "Glob", "Search", "Find"],
+            answer: 0,
+            why: "Grep is the content search tool — fast regex over the codebase. Glob is for filenames; Grep is for matching lines inside files. Pair them when you need 'find file types AND search their content.'"
+          }
+        ],
+        300: [
+          {
+            q: "When a tool you call requires user approval, Claude Code shows the user THIS.",
+            choices: ["a chat message", "an approval prompt with the tool call and parameters", "an email", "a Slack ping"],
+            answer: 1,
+            why: "Approval prompts surface the tool name and full parameters so the user can accept, deny, or change permission mode. Denial doesn't crash Claude — it gets a tool-result indicating the denial."
+          },
+          {
+            q: "Auto-approve a tool category by adding it to THIS in settings.json.",
+            choices: ["permissions.allow", "tools.autorun", "approvals.skip", "hooks.bypass"],
+            answer: 0,
+            why: "permissions.allow lists rules like 'Bash(npm:*)' or 'Read'. Tools matching get auto-approved. permissions.deny does the opposite. Default (neither) = ask each time."
+          },
+          {
+            q: "The Edit tool refuses to modify a file unless THIS has happened first.",
+            choices: ["the file was committed", "the file was Read at least once in the session", "a hook approved it", "the user typed /edit"],
+            answer: 1,
+            why: "Edit errors if you haven't Read the file. Reason: editing without reading is how Claude clobbers content it didn't realize was there. Read first, then Edit — forces a real understanding pass."
+          }
+        ],
+        500: [
+          {
+            q: "Tools that aren't pre-loaded in the system prompt are called THIS.",
+            choices: ["dynamic tools", "deferred tools", "lazy tools", "MCP extras"],
+            answer: 1,
+            why: "Deferred tools appear by NAME in system reminders but their schemas aren't loaded. ToolSearch with select:<name> fetches the schema; only THEN can you call them. Saves system-prompt tokens."
+          },
+          {
+            q: "When permissions.allow uses a glob like 'Bash(git:*)', it matches by THIS.",
+            choices: ["the literal command", "the first argv token (the binary)", "the full command-line regex", "the working directory"],
+            answer: 1,
+            why: "permissions.allow matches Bash calls by the first argv token. 'Bash(git:*)' allows any 'git ...' invocation. Use 'Bash(*)' for any command (security risk) or specific patterns for tight allowlists."
+          },
+          {
+            q: "Setting permission mode to 'plan' from inside execution puts Claude into THIS mode mid-task.",
+            choices: ["read-only", "plan", "auto-execute", "review"],
+            answer: 1,
+            why: "Permission mode can be entered from a CLI flag, from Shift+Tab, OR from inside execution by setting the mode. This lets a tool flip Claude into plan mode mid-task to force a checkpoint before continuing."
+          }
+        ]
+      }
+    }
+  },
+  {
+    name: "Round 4: AI Power Stack",
+    subtitle: "API, models, prompt caching, agentic patterns.",
+    categories: ["Claude API", "Models & Pricing", "Prompt Caching", "Agentic Patterns"],
+    questions: {
+      "Claude API": {
+        100: [
+          {
+            q: "Anthropic's Python SDK is imported with THIS module name.",
+            choices: ["anthropic", "claude", "anthropic_sdk", "claude_api"],
+            answer: 0,
+            why: "'import anthropic' is the Python SDK. The PyPI package is 'anthropic'. Initialize with anthropic.Anthropic() and call client.messages.create() to send a request."
+          },
+          {
+            q: "API calls to Claude use this HTTP method by default.",
+            choices: ["GET", "POST", "PUT", "PATCH"],
+            answer: 1,
+            why: "POST to https://api.anthropic.com/v1/messages with a JSON body. Streaming uses the same endpoint with stream:true. GETs are for listing batches, files, and model info."
+          },
+          {
+            q: "The latest Opus model ID right now is THIS.",
+            choices: ["claude-opus-4-5", "claude-opus-4-6", "claude-opus-4-7", "claude-opus-5"],
+            answer: 2,
+            why: "claude-opus-4-7 is the latest Opus model. Pattern: claude-<tier>-<major>-<minor>. When new models drop, the ID changes — always check Anthropic's docs before hardcoding."
+          }
+        ],
+        300: [
+          {
+            q: "Pass THIS parameter to control output length in tokens.",
+            choices: ["maxTokens", "max_tokens", "tokenLimit", "output_size"],
+            answer: 1,
+            why: "max_tokens is REQUIRED on the Messages API. It caps the response length to keep cost predictable. If Claude truncates mid-thought, raise this — but know the model's hard cap."
+          },
+          {
+            q: "To enable extended thinking via the API, set THIS parameter.",
+            choices: ["thinking: true", "thinking: {type:'enabled', budget_tokens:N}", "reasoning: 'deep'", "mode: 'think'"],
+            answer: 1,
+            why: "thinking:{type:'enabled', budget_tokens:N} enables extended thinking. The budget caps tokens spent on internal reasoning before responding. Higher budget = better on hard problems, more cost and latency."
+          },
+          {
+            q: "Tool use in the API works by passing THIS in the request.",
+            choices: ["a 'functions' list", "a 'tools' list", "an 'actions' list", "a 'plugins' list"],
+            answer: 1,
+            why: "tools is an array of tool definitions with name, description, and input_schema. Claude responds with tool_use blocks. You execute them, send tool_result back, and the loop continues until Claude stops."
+          }
+        ],
+        500: [
+          {
+            q: "The Anthropic Batches API is designed for THIS use case.",
+            choices: ["streaming chat", "bulk async jobs with 50% discount", "tool calling", "fine-tuning"],
+            answer: 1,
+            why: "Batches let you submit many requests at once, get them back within 24h, and pay 50% off the per-token cost. Perfect for classification, summarization, or any non-realtime bulk processing."
+          },
+          {
+            q: "Vision (image input) requires the image to be passed as THIS content block type.",
+            choices: ["{type:'image', source:{...}}", "{type:'vision', url:'...'}", "{type:'attachment', file:'...'}", "{type:'media', data:'...'}"],
+            answer: 0,
+            why: "Images are content blocks of type 'image' with a source object — either {type:'base64', media_type, data} or {type:'url', url}. URL source is HTTP-fetched at request time; base64 is inline."
+          },
+          {
+            q: "To stream Claude's response token-by-token, pass THIS in the API request.",
+            choices: ["stream: true", "live: true", "realtime: true", "tokens: 'stream'"],
+            answer: 0,
+            why: "stream:true switches to Server-Sent Events. Each event is a delta you append. The SDK's stream() helper consumes events cleanly. Combine with extended thinking and you can show users 'thinking' in real time."
+          }
+        ]
+      },
+      "Models & Pricing": {
+        100: [
+          {
+            q: "Anthropic's three tiers, smallest to largest, are: Haiku, Sonnet, and THIS.",
+            choices: ["Maestro", "Opus", "Symphony", "Verse"],
+            answer: 1,
+            why: "Haiku = fast/cheap, Sonnet = balanced, Opus = most capable. Names map to poetry forms by length. Default to the latest capable model unless you've profiled and found a smaller one suffices."
+          },
+          {
+            q: "Haiku is the right pick when you need to optimize for THIS.",
+            choices: ["raw intelligence", "speed and cost", "context length", "tool use accuracy"],
+            answer: 1,
+            why: "Haiku is fastest and cheapest. Best for high-volume classification, simple extractions, lightweight chat. If the task needs multi-step reasoning, jump to Sonnet. If it needs deep reasoning or tool orchestration, Opus."
+          },
+          {
+            q: "For complex multi-step agentic tasks, the right default is usually THIS.",
+            choices: ["Haiku", "Sonnet", "Opus", "any of them"],
+            answer: 2,
+            why: "Opus is built for hard problems: complex reasoning, agentic workflows, large refactors. Higher per-token cost, but fewer iterations to the right answer — often cheaper end-to-end."
+          }
+        ],
+        300: [
+          {
+            q: "Pricing for Anthropic models is measured per THIS unit.",
+            choices: ["request", "minute", "million tokens", "thousand words"],
+            answer: 2,
+            why: "Pricing is per million input tokens and per million output tokens, charged separately. Output tokens are roughly 5x more expensive than input tokens at every tier."
+          },
+          {
+            q: "Output tokens cost roughly THIS multiple of input tokens at every tier.",
+            choices: ["the same", "2x", "5x", "10x"],
+            answer: 2,
+            why: "Output tokens are ~5x input tokens. Reason: generating is more expensive than reading. Implication: long, repetitive system prompts are cheap; long verbose outputs are not."
+          },
+          {
+            q: "When the Batches API gives you a discount, the discount is THIS.",
+            choices: ["25%", "50%", "75%", "90%"],
+            answer: 1,
+            why: "Batches API runs at 50% off both input and output token pricing. Trade-off: results land within 24h, not real-time. Massive cost-saver for offline processing pipelines."
+          }
+        ],
+        500: [
+          {
+            q: "If you call a RETIRED model ID, the API returns THIS.",
+            choices: ["a 404", "a 400 with deprecation info", "silently routes to the latest", "a 500"],
+            answer: 1,
+            why: "Calling a retired model returns a 400 with a clear error pointing to the replacement model. Migrate your code to the latest model IDs; don't rely on silent routing."
+          },
+          {
+            q: "The latest Sonnet model ID right now is THIS.",
+            choices: ["claude-sonnet-4-5", "claude-sonnet-4-6", "claude-sonnet-5", "claude-sonnet-4-7"],
+            answer: 1,
+            why: "claude-sonnet-4-6 is the current Sonnet. The numbers track major.minor releases. When in doubt, check Anthropic's models page — IDs change as new versions ship."
+          },
+          {
+            q: "The latest Haiku model ID is suffixed with THIS date string.",
+            choices: ["claude-haiku-4-5-20251001", "claude-haiku-4-5", "claude-haiku-5", "claude-haiku-latest"],
+            answer: 0,
+            why: "Haiku 4.5's stable alias is claude-haiku-4-5-20251001 — the dated form is the canonical ID. The undated alias may move to a newer snapshot; pin the dated form for production."
+          }
+        ]
+      },
+      "Prompt Caching": {
+        100: [
+          {
+            q: "Prompt caching reduces cost on follow-up turns by reusing THIS.",
+            choices: ["previously sent context blocks", "the response from the last turn", "the model weights", "the tool definitions only"],
+            answer: 0,
+            why: "Prompt caching marks system prompts, tool definitions, and long context blocks as cacheable. On follow-up turns within 5 minutes, those blocks are billed at ~10% of normal input cost — huge savings on agentic loops."
+          },
+          {
+            q: "Cached blocks stay 'warm' for roughly THIS window.",
+            choices: ["1 minute", "5 minutes", "1 hour", "24 hours"],
+            answer: 1,
+            why: "The default cache TTL is 5 minutes from the last hit. Each cache read renews the TTL. Beyond 5 minutes idle, the cache evaporates and the next call rebuilds it at full cost."
+          },
+          {
+            q: "Cached input tokens are typically billed at THIS percentage of full price.",
+            choices: ["1%", "10%", "50%", "90%"],
+            answer: 1,
+            why: "Cache reads cost about 10% of the standard input rate. Cache writes (the first call populating the cache) cost ~25% MORE than normal — so caching pays off after roughly 2 cache hits."
+          }
+        ],
+        300: [
+          {
+            q: "To mark a content block as cacheable, set THIS field on it.",
+            choices: ["cache: true", "cache_control: {type:'ephemeral'}", "persistent: true", "store: 'cache'"],
+            answer: 1,
+            why: "cache_control:{type:'ephemeral'} on a content block tells the API to cache up to that point. Place it on the LAST content block of the section you want to cache (system, tools, or messages)."
+          },
+          {
+            q: "The MAX number of cache breakpoints in a single API request is THIS.",
+            choices: ["1", "4", "10", "unlimited"],
+            answer: 1,
+            why: "Up to 4 cache_control breakpoints per request. Use them strategically: typically one on system prompt, one on tools, one or two on the long history block. More than 4 throws an error."
+          },
+          {
+            q: "Caching is MOST effective when THIS is true about your prompt.",
+            choices: ["it's short", "the same prefix is reused across many calls", "you only call once", "you change the system every turn"],
+            answer: 1,
+            why: "Caching wins when you call the same long prefix repeatedly — agentic loops, multi-turn chats, RAG over the same docs. If every call has a unique system prompt, caching gives you nothing but the 25% write penalty."
+          }
+        ],
+        500: [
+          {
+            q: "The cache hit count appears in API responses under THIS field of the usage object.",
+            choices: ["cache_read_input_tokens", "cached_tokens", "hits", "cache_count"],
+            answer: 0,
+            why: "usage.cache_read_input_tokens shows how many tokens were served from cache this turn. cache_creation_input_tokens shows how many were just written. Together you can compute effective cost savings per call."
+          },
+          {
+            q: "An extended-TTL cache option lasts THIS long.",
+            choices: ["1 hour", "6 hours", "1 day", "1 week"],
+            answer: 0,
+            why: "Beta extended caching lets you opt into a 1-hour TTL for blocks that don't move (long stable system prompts). Costs slightly more to write but saves on infrequent calls. Pass cache_control:{type:'ephemeral', ttl:'1h'}."
+          },
+          {
+            q: "If your cache hit rate is unexpectedly low, the most common cause is THIS.",
+            choices: ["wrong model", "the cached prefix is changing each call (timestamps, request IDs, etc.)", "missing API key", "throttling"],
+            answer: 1,
+            why: "Cache reads require BYTE-EXACT prefix match. A timestamp, a unique request ID, or even reordered system blocks invalidates the cache. Audit your prompt construction: nothing dynamic should be in the cached section."
+          }
+        ]
+      },
+      "Agentic Patterns": {
+        100: [
+          {
+            q: "The Agent tool dispatches work to THIS.",
+            choices: ["a server", "a subagent", "a webhook", "an API endpoint"],
+            answer: 1,
+            why: "Agent spawns a subagent with its own system prompt, tools, and context window. Pass description + prompt + subagent_type. The subagent runs and returns a final message back into the main flow."
+          },
+          {
+            q: "To pause Claude and wake it up later on a schedule, use THIS tool.",
+            choices: ["ScheduleWakeup", "SleepTimer", "Cron", "PauseResume"],
+            answer: 0,
+            why: "ScheduleWakeup tells the harness to wake Claude after N seconds with a specified prompt. Powers /loop and other long-running self-paced workflows without burning tokens while idle."
+          },
+          {
+            q: "Recurring scheduled agents run on THIS kind of schedule.",
+            choices: ["random intervals", "cron expression", "event-driven only", "manual only"],
+            answer: 1,
+            why: "Routines (scheduled remote agents) run on cron expressions. Create with /schedule, manage with the same. Great for daily briefs, hourly polls, or 'check the deploy every 5 minutes' patterns."
+          }
+        ],
+        300: [
+          {
+            q: "To watch a long-running background process for new output, use THIS tool.",
+            choices: ["Tail", "Monitor", "Stream", "Watch"],
+            answer: 1,
+            why: "Monitor follows a background task; each new stdout line wakes Claude. Pair with Bash run_in_background:true so the work happens off the conversation but you get notified the moment progress fires."
+          },
+          {
+            q: "When dispatching parallel subagents, put them all in THIS many tool-use blocks.",
+            choices: ["separate messages", "a single message", "first sequential then parallel", "any order works"],
+            answer: 1,
+            why: "All Agent calls in ONE message = parallel. Separate messages = serial. Put up to N independent calls in a single message and they fire concurrently — the harness coordinates and returns results when all complete."
+          },
+          {
+            q: "The 'subagent-driven development' pattern is best when tasks are THIS.",
+            choices: ["sequential and dependent", "independent and parallel-friendly", "trivial", "all in one file"],
+            answer: 1,
+            why: "Subagent-driven dev shines when tasks are INDEPENDENT — no shared state, no sequential dependencies. Examples: 'build the frontend AND backend AND write tests in parallel.' Sequential tasks just need one Agent at a time."
+          }
+        ],
+        500: [
+          {
+            q: "ScheduleWakeup's delay should fall outside THIS window to keep the conversation in cache.",
+            choices: ["1 minute", "5 minutes", "30 minutes", "1 hour"],
+            answer: 1,
+            why: "Prompt cache TTL is 5 minutes. Sleeping past 300s means the next wake reads your full context UNCACHED — slower and more expensive. Pick <270s to stay warm OR jump to 1200s+ where the cache miss amortizes."
+          },
+          {
+            q: "For polling state the harness CANNOT notify you about (CI runs, deploy queues), pick a delay matched to THIS.",
+            choices: ["10 seconds always", "how fast the state actually changes", "exactly 1 hour", "exactly 1 minute"],
+            answer: 1,
+            why: "Don't pick a round time — match to reality. CI runs that take 8 minutes? Sleep 270s twice. Deploy that takes 30 minutes? Sleep 1200s. Random rapid polling burns cache and quota; matched polling is cheap and accurate."
+          },
+          {
+            q: "When Claude is given two independent tasks, the right move is THIS.",
+            choices: ["sequential, one at a time", "a single Agent call covering both", "two Agent calls in one message (parallel)", "ask the user which to do first"],
+            answer: 2,
+            why: "Two independent tasks = two Agent calls in a single message. Parallel by default. Sequential is only correct if task 2 needs task 1's output. The harness handles concurrency for you."
+          }
+        ]
+      }
+    }
+  }
+];
+
+let currentRound = 0;
+function loadRound(idx) {
+  currentRound = idx;
+  categories = ROUND_BANKS[idx].categories;
+  questions = ROUND_BANKS[idx].questions;
+  const ttl = document.getElementById('headerTitle');
+  if (ttl) ttl.textContent = 'Claude Jeopardy! — ' + ROUND_BANKS[idx].name;
+  const sub = document.getElementById('subtitle');
+  if (sub) sub.textContent = ROUND_BANKS[idx].subtitle;
+}
+
+const finalJeopardyPool = [
+  {
+    category: "Claude Mastery",
+    q: "A subagent is defined as a single file in .claude/agents/ — what format does that file use to declare its name, description, allowed tools, and model?",
+    choices: [
+      "A JSON file with a config object",
+      "A YAML file with a tools array",
+      "A markdown file with YAML frontmatter at the top",
+      "A JavaScript module exporting a default object"
+    ],
+    answer: 2,
+    why: "Every subagent is a markdown file whose top is YAML frontmatter declaring name, description, allowed tools, and optionally a model override. The body below the frontmatter is the system prompt. Claude reads this metadata when deciding which subagent to dispatch."
+  },
+  {
+    category: "Claude Mastery",
+    q: "This Claude Code feature lets the Agent tool spin up an isolated copy of your repo on its own branch so a subagent can experiment without touching your working tree.",
+    choices: ["Sandboxes", "Worktrees", "Forks", "Detached Heads"],
+    answer: 1,
+    why: "Git worktrees give Claude a parallel checkout on a separate branch. The Agent tool's isolation:'worktree' option spins one up automatically — the agent works in isolation, and you can throw it away if the experiment flops without polluting your main branch."
+  },
+  {
+    category: "Claude Mastery",
+    q: "When you write a SKILL.md, this YAML frontmatter field is what Claude reads to DECIDE whether to invoke the skill on a given turn.",
+    choices: ["name", "description", "trigger", "purpose"],
+    answer: 1,
+    why: "The 'description' field is the skill's elevator pitch — Claude scans descriptions on every turn to decide what's relevant. A vague description = a skill that never gets called. Make it specific about WHEN to use it."
+  }
+];
+
+let finalJeopardy = null; // chosen randomly when Final Jeopardy triggers
+
+/* ============ STATE ============ */
+let mode = '1p';
+let players = [];
+let currentPlayer = 0;
+let answered = 0;
+let currentTile = null;
+let dailyDoubleTile = null; // { cat, val }
+let isDailyDouble = false;
+let pendingWager = 0;
+let misses = [];
+let phase = 'board'; // board | dd-reveal | dd-wager | question | fj-reveal | fj-wager | fj-question | end | review
+let fjWagers = []; // [{ player, amount }]
+let fjCurrentAnswerer = 0;
+let streak = 0;
+let nextMultiplier = 1;
+let currentChoices = []; // refs for keyboard nav
+
+/* ============ AUDIO ============ */
+let audioCtx = null;
+function ensureAudio() {
+  if (!audioCtx) {
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }
+    catch (e) { audioCtx = null; }
+  }
+}
+function tone(freq, dur, type = 'sine', startGain = 0.25, when = 0) {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + when;
+  const osc = audioCtx.createOscillator();
+  const gain = audioCtx.createGain();
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, t0);
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  gain.gain.setValueAtTime(startGain, t0);
+  gain.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.start(t0);
+  osc.stop(t0 + dur);
+}
+function soundCorrect() {
+  ensureAudio();
+  tone(523, 0.12, 'sine', 0.25, 0);
+  tone(659, 0.12, 'sine', 0.25, 0.1);
+  tone(784, 0.22, 'sine', 0.28, 0.2);
+}
+function soundWrong() {
+  ensureAudio();
+  tone(220, 0.18, 'sawtooth', 0.22, 0);
+  tone(160, 0.32, 'sawtooth', 0.22, 0.15);
+}
+function soundDailyDouble() {
+  ensureAudio();
+  const notes = [523, 659, 784, 1047, 1319];
+  notes.forEach((n, i) => tone(n, 0.18, 'triangle', 0.24, i * 0.09));
+}
+function soundFinalJeopardy() {
+  ensureAudio();
+  // Short tense stinger (not the real Jeopardy theme — licensed)
+  const seq = [
+    [392, 0.25], [523, 0.25], [659, 0.25], [784, 0.4],
+    [659, 0.25], [523, 0.25], [392, 0.5]
+  ];
+  let t = 0;
+  seq.forEach(([f, d]) => { tone(f, d, 'sine', 0.18, t); t += d; });
+}
+function soundClick() {
+  ensureAudio();
+  tone(880, 0.05, 'square', 0.1, 0);
+}
+function soundStreak() {
+  ensureAudio();
+  const notes = [659, 784, 988, 1175, 1397];
+  notes.forEach((n, i) => tone(n, 0.16, 'square', 0.2, i * 0.07));
+}
+function soundPoll() {
+  ensureAudio();
+  tone(660, 0.08, 'sine', 0.15, 0);
+  tone(880, 0.08, 'sine', 0.15, 0.08);
+}
+
+/* ============ START / SETUP ============ */
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    mode = btn.dataset.mode;
+  });
+});
+
+document.querySelectorAll('.round-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.round-btn').forEach(b => b.classList.remove('selected'));
+    btn.classList.add('selected');
+    loadRound(parseInt(btn.dataset.round, 10));
+  });
+});
+
+document.getElementById('startBtn').addEventListener('click', startGame);
+
+function startGame() {
+  ensureAudio();
+  // ensure current round data is loaded (covers fresh page load too)
+  loadRound(currentRound);
+  players = mode === '2p'
+    ? [{ name: 'Player 1', score: 0 }, { name: 'Player 2', score: 0 }]
+    : [{ name: 'You', score: 0 }];
+  currentPlayer = 0;
+  answered = 0;
+  misses = [];
+  phase = 'board';
+  streak = 0;
+  nextMultiplier = 1;
+  updateStreakBadge();
+
+  // pick a random Daily Double tile (not from $100 row to keep it impactful)
+  const ddCat = categories[Math.floor(Math.random() * categories.length)];
+  const ddVal = values[1 + Math.floor(Math.random() * (values.length - 1))]; // $300 or $500
+  dailyDoubleTile = { cat: ddCat, val: ddVal };
+
+  document.getElementById('startScreen').classList.add('hidden');
+  document.getElementById('gameContainer').classList.remove('hidden');
+  document.getElementById('endScreen').classList.remove('active');
+  document.getElementById('reviewScreen').classList.remove('active');
+
+  buildScoreboard();
+  buildBoard();
+  updateTurnIndicator();
+}
+
+function buildScoreboard() {
+  const sb = document.getElementById('scoreboard');
+  sb.innerHTML = '';
+  players.forEach((p, i) => {
+    const box = document.createElement('div');
+    box.className = 'score-box' + (i === currentPlayer && players.length > 1 ? ' current' : '');
+    box.id = 'scoreBox-' + i;
+    box.innerHTML = `<div class="score-label">${p.name}</div><div class="score-value">$${p.score}</div>`;
+    sb.appendChild(box);
+  });
+  const ans = document.createElement('div');
+  ans.className = 'score-box';
+  ans.innerHTML = `<div class="score-label">Answered</div><div class="score-value"><span id="answered">${answered}</span>/12</div>`;
+  sb.appendChild(ans);
+  const reset = document.createElement('button');
+  reset.className = 'reset-btn';
+  reset.textContent = 'Reset';
+  reset.addEventListener('click', resetGame);
+  sb.appendChild(reset);
+}
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  categories.forEach(cat => {
+    const el = document.createElement('div');
+    el.className = 'category';
+    el.textContent = cat;
+    board.appendChild(el);
+  });
+  values.forEach(val => {
+    categories.forEach(cat => {
+      const tile = document.createElement('button');
+      tile.className = 'tile';
+      tile.textContent = '$' + val;
+      tile.dataset.cat = cat;
+      tile.dataset.val = val;
+      tile.addEventListener('click', () => onTileClick(tile));
+      board.appendChild(tile);
+    });
+  });
+}
+
+function updateTurnIndicator() {
+  const el = document.getElementById('turnIndicator');
+  if (players.length > 1) {
+    el.textContent = `▶ ${players[currentPlayer].name}'S TURN`;
+  } else {
+    el.textContent = '';
+  }
+}
+
+function refreshScores() {
+  players.forEach((p, i) => {
+    const box = document.getElementById('scoreBox-' + i);
+    if (!box) return;
+    box.querySelector('.score-value').textContent = '$' + p.score;
+    box.classList.toggle('current', i === currentPlayer && players.length > 1);
+  });
+  const ansEl = document.getElementById('answered');
+  if (ansEl) ansEl.textContent = answered;
+}
+
+/* ============ TILE CLICK ============ */
+function onTileClick(tile) {
+  if (tile.classList.contains('answered')) return;
+  soundClick();
+  currentTile = tile;
+  const cat = tile.dataset.cat;
+  const val = parseInt(tile.dataset.val);
+
+  if (dailyDoubleTile && cat === dailyDoubleTile.cat && val === dailyDoubleTile.val) {
+    isDailyDouble = true;
+    triggerDailyDouble();
+  } else {
+    isDailyDouble = false;
+    openQuestion();
+  }
+}
+
+/* ============ DAILY DOUBLE ============ */
+function triggerDailyDouble() {
+  soundDailyDouble();
+  const dd = document.getElementById('ddReveal');
+  dd.classList.add('active');
+  const handler = () => {
+    dd.classList.remove('active');
+    dd.removeEventListener('click', handler);
+    openWagerModal('daily-double');
+  };
+  dd.addEventListener('click', handler);
+}
+
+function openWagerModal(kind) {
+  const wm = document.getElementById('wagerModal');
+  const player = players[currentPlayer];
+  const isDD = kind === 'daily-double';
+  const isFJ = kind === 'final-jeopardy';
+
+  let maxWager;
+  if (isDD) {
+    maxWager = Math.max(player.score, 500);
+  } else {
+    maxWager = Math.max(player.score, 1000);
+  }
+
+  document.getElementById('wCategory').textContent = isDD ? 'DAILY DOUBLE' : 'FINAL JEOPARDY';
+  document.getElementById('wPlayer').textContent = player.name;
+  document.getElementById('wPrompt').textContent = isDD
+    ? `${player.name}, how much do you wager?`
+    : `${player.name}, lock in your final wager.`;
+  document.getElementById('wHint').textContent = `Wager between $0 and $${maxWager}`;
+  const input = document.getElementById('wagerInput');
+  input.value = Math.min(500, maxWager);
+  input.max = maxWager;
+  input.min = 0;
+
+  wm.classList.add('active');
+  setTimeout(() => input.focus(), 100);
+
+  const submit = document.getElementById('wagerSubmit');
+  const onSubmit = () => {
+    let w = parseInt(input.value);
+    if (isNaN(w) || w < 0) w = 0;
+    if (w > maxWager) w = maxWager;
+    pendingWager = w;
+    wm.classList.remove('active');
+    submit.removeEventListener('click', onSubmit);
+    if (isDD) {
+      openQuestion();
+    } else {
+      // record this player's FJ wager, advance
+      fjWagers.push({ player: currentPlayer, amount: w });
+      if (fjWagers.length < players.length) {
+        currentPlayer = (currentPlayer + 1) % players.length;
+        refreshScores();
+        openWagerModal('final-jeopardy');
+      } else {
+        // all wagers in — show FJ question to first answerer
+        currentPlayer = fjWagers[0].player;
+        fjCurrentAnswerer = 0;
+        openFinalJeopardyQuestion();
+      }
+    }
+  };
+  submit.addEventListener('click', onSubmit);
+}
+
+/* ============ QUESTION FLOW ============ */
+function openQuestion() {
+  const cat = currentTile.dataset.cat;
+  const val = parseInt(currentTile.dataset.val);
+  const pool = questions[cat][val];
+  const q = pool[Math.floor(Math.random() * pool.length)];
+
+  document.getElementById('mCategory').textContent = isDailyDouble ? 'DAILY DOUBLE — ' + cat : cat;
+  const valLabel = isDailyDouble ? 'Wager $' + pendingWager : '$' + val;
+  const multSuffix = nextMultiplier > 1 ? ` <span class="multiplier-active">x${nextMultiplier} STREAK</span>` : '';
+  document.getElementById('mValue').innerHTML = valLabel + multSuffix;
+  document.getElementById('mQuestion').textContent = q.q;
+  setupPoll();
+  document.getElementById('mFeedback').textContent = '';
+  document.getElementById('mFeedback').className = 'feedback';
+  const expl = document.getElementById('mExplanation');
+  expl.textContent = '';
+  expl.className = 'explanation';
+  document.getElementById('closeBtn').style.display = 'none';
+
+  const choicesEl = document.getElementById('mChoices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = String.fromCharCode(65 + i) + '. ' + choice;
+    btn.addEventListener('click', () => selectChoice(i, q, val));
+    choicesEl.appendChild(btn);
+  });
+
+  document.getElementById('modal').classList.add('active');
+}
+
+function selectChoice(picked, q, val) {
+  const allChoices = document.querySelectorAll('#mChoices .choice');
+  allChoices.forEach((c, i) => {
+    c.disabled = true;
+    if (i === q.answer) c.classList.add('correct');
+    if (i === picked && picked !== q.answer) c.classList.add('wrong');
+  });
+
+  const baseAmount = isDailyDouble ? pendingWager : val;
+  const multiplierUsed = nextMultiplier;
+  const amount = baseAmount * multiplierUsed;
+  const feedback = document.getElementById('mFeedback');
+  const player = players[currentPlayer];
+  const multTag = multiplierUsed > 1 ? ` (x${multiplierUsed})` : '';
+
+  if (picked === q.answer) {
+    player.score += amount;
+    feedback.textContent = (players.length > 1 ? player.name + ': ' : '') + 'CORRECT! +$' + amount + multTag;
+    feedback.classList.add('correct');
+    soundCorrect();
+    fireConfetti();
+    flashScreen('correct');
+    bumpStreak();
+  } else {
+    player.score -= amount;
+    feedback.textContent = (players.length > 1 ? player.name + ': ' : '') + 'WRONG! -$' + amount + multTag;
+    feedback.classList.add('wrong');
+    soundWrong();
+    flashScreen('wrong');
+    breakStreak();
+    misses.push({
+      cat: currentTile.dataset.cat,
+      val,
+      q: q.q,
+      choices: q.choices,
+      answer: q.answer,
+      picked,
+      why: q.why,
+      player: player.name
+    });
+  }
+
+  const expl = document.getElementById('mExplanation');
+  expl.textContent = q.why;
+  expl.classList.add('show');
+
+  refreshScores();
+  document.getElementById('closeBtn').style.display = 'block';
+  currentTile.classList.add('answered');
+  answered++;
+  refreshScores();
+}
+
+document.getElementById('closeBtn').addEventListener('click', () => {
+  if (phase === 'fj-question') {
+    closeFinalJeopardyAnswer();
+  } else {
+    closeModal();
+  }
+});
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('active');
+  isDailyDouble = false;
+  pendingWager = 0;
+
+  if (answered >= 12) {
+    triggerFinalJeopardy();
+    return;
+  }
+  // swap player in 2P mode
+  if (players.length > 1) {
+    currentPlayer = (currentPlayer + 1) % players.length;
+    refreshScores();
+    updateTurnIndicator();
+  }
+}
+
+/* ============ FINAL JEOPARDY ============ */
+function triggerFinalJeopardy() {
+  phase = 'fj-reveal';
+  fjWagers = [];
+  finalJeopardy = finalJeopardyPool[Math.floor(Math.random() * finalJeopardyPool.length)];
+  soundFinalJeopardy();
+  const fj = document.getElementById('fjReveal');
+  document.getElementById('fjRevealText').textContent = `Category: ${finalJeopardy.category} — Click to wager`;
+  fj.classList.add('active');
+  const handler = () => {
+    fj.classList.remove('active');
+    fj.removeEventListener('click', handler);
+    phase = 'fj-wager';
+    currentPlayer = 0;
+    refreshScores();
+    openWagerModal('final-jeopardy');
+  };
+  fj.addEventListener('click', handler);
+}
+
+function openFinalJeopardyQuestion() {
+  phase = 'fj-question';
+  const q = finalJeopardy;
+  const player = players[currentPlayer];
+  pendingWager = fjWagers[fjCurrentAnswerer].amount;
+
+  document.getElementById('mCategory').textContent = 'FINAL JEOPARDY — ' + q.category;
+  document.getElementById('mValue').innerHTML = (players.length > 1 ? player.name + ' • ' : '') + 'Wager $' + pendingWager;
+  document.getElementById('mQuestion').textContent = q.q;
+  setupPoll();
+  document.getElementById('mFeedback').textContent = '';
+  document.getElementById('mFeedback').className = 'feedback';
+  const expl = document.getElementById('mExplanation');
+  expl.textContent = '';
+  expl.className = 'explanation';
+  document.getElementById('closeBtn').style.display = 'none';
+  document.getElementById('closeBtn').textContent = (fjCurrentAnswerer < players.length - 1) ? 'Next Player' : 'See Results';
+
+  const choicesEl = document.getElementById('mChoices');
+  choicesEl.innerHTML = '';
+  q.choices.forEach((choice, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'choice';
+    btn.textContent = String.fromCharCode(65 + i) + '. ' + choice;
+    btn.addEventListener('click', () => selectFinalChoice(i, q));
+    choicesEl.appendChild(btn);
+  });
+
+  refreshScores();
+  document.getElementById('modal').classList.add('active');
+}
+
+function selectFinalChoice(picked, q) {
+  const allChoices = document.querySelectorAll('#mChoices .choice');
+  allChoices.forEach((c, i) => {
+    c.disabled = true;
+    if (i === q.answer) c.classList.add('correct');
+    if (i === picked && picked !== q.answer) c.classList.add('wrong');
+  });
+
+  const player = players[currentPlayer];
+  const wager = pendingWager;
+  const feedback = document.getElementById('mFeedback');
+
+  if (picked === q.answer) {
+    player.score += wager;
+    feedback.textContent = (players.length > 1 ? player.name + ': ' : '') + 'CORRECT! +$' + wager;
+    feedback.classList.add('correct');
+    soundCorrect();
+    fireConfetti();
+  } else {
+    player.score -= wager;
+    feedback.textContent = (players.length > 1 ? player.name + ': ' : '') + 'WRONG! -$' + wager;
+    feedback.classList.add('wrong');
+    soundWrong();
+    misses.push({
+      cat: 'FINAL JEOPARDY',
+      val: wager,
+      q: q.q,
+      choices: q.choices,
+      answer: q.answer,
+      picked,
+      why: q.why,
+      player: player.name
+    });
+  }
+
+  const expl = document.getElementById('mExplanation');
+  expl.textContent = q.why;
+  expl.classList.add('show');
+  refreshScores();
+  document.getElementById('closeBtn').style.display = 'block';
+}
+
+function closeFinalJeopardyAnswer() {
+  fjCurrentAnswerer++;
+  if (fjCurrentAnswerer < players.length) {
+    currentPlayer = fjWagers[fjCurrentAnswerer].player;
+    refreshScores();
+    document.getElementById('modal').classList.remove('active');
+    setTimeout(() => openFinalJeopardyQuestion(), 250);
+  } else {
+    document.getElementById('modal').classList.remove('active');
+    showEndScreen();
+  }
+}
+
+/* ============ STREAK + FLASH + POLL + KEYBOARD ============ */
+function bumpStreak() {
+  streak++;
+  let tier = null;
+  if (streak === 2) { tier = { label: 'STREAK!', sub: 'Keep going!', mult: 1 }; }
+  else if (streak === 3) { tier = { label: '🔥 ON FIRE!', sub: 'Next answer x2 multiplier!', mult: 2 }; }
+  else if (streak >= 4) { tier = { label: '⚡ UNSTOPPABLE!', sub: 'Next answer x3 multiplier!', mult: 3 }; }
+
+  if (tier) {
+    nextMultiplier = tier.mult;
+    showStreakFlash(tier.label, tier.sub);
+  } else {
+    nextMultiplier = 1;
+  }
+  updateStreakBadge();
+}
+function breakStreak() {
+  streak = 0;
+  nextMultiplier = 1;
+  updateStreakBadge();
+}
+function updateStreakBadge() {
+  const badge = document.getElementById('streakBadge');
+  if (streak >= 2) {
+    badge.textContent = streak >= 4 ? `⚡ STREAK x${streak} — Next x3!`
+      : streak === 3 ? `🔥 STREAK x${streak} — Next x2!`
+      : `STREAK x${streak}`;
+    badge.classList.add('show');
+  } else {
+    badge.classList.remove('show');
+  }
+}
+function showStreakFlash(label, sub) {
+  soundStreak();
+  const flash = document.getElementById('streakFlash');
+  document.getElementById('streakFlashText').textContent = label;
+  document.getElementById('streakFlashSub').textContent = sub;
+  flash.classList.add('active');
+  setTimeout(() => flash.classList.remove('active'), 1400);
+  // bonus confetti burst
+  confetti({ particleCount: 120, spread: 100, origin: { y: 0.5 }, colors: ['#ff6b35','#ffcc00','#ffffff'] });
+}
+
+function flashScreen(kind) {
+  const fl = document.getElementById('flashOverlay');
+  fl.className = 'flash-overlay';
+  // force reflow so animation restarts
+  void fl.offsetWidth;
+  fl.classList.add(kind);
+}
+
+/* Poll the Audience */
+function setupPoll() {
+  const panel = document.getElementById('pollPanel');
+  panel.classList.remove('show');
+  document.getElementById('pollBars').innerHTML = '';
+  ['pollA','pollB','pollC','pollD'].forEach(id => document.getElementById(id).value = 0);
+}
+document.getElementById('pollToggle').addEventListener('click', () => {
+  const panel = document.getElementById('pollPanel');
+  panel.classList.toggle('show');
+  soundPoll();
+  if (panel.classList.contains('show')) {
+    setTimeout(() => document.getElementById('pollA').focus(), 100);
+  }
+});
+document.getElementById('pollSubmit').addEventListener('click', () => {
+  const counts = ['A','B','C','D'].map(L => Math.max(0, parseInt(document.getElementById('poll' + L).value) || 0));
+  const total = counts.reduce((a,b) => a+b, 0) || 1;
+  const bars = document.getElementById('pollBars');
+  bars.innerHTML = '';
+  counts.forEach((c, i) => {
+    const pct = Math.round((c / total) * 100);
+    const row = document.createElement('div');
+    row.className = 'poll-bar';
+    row.innerHTML = `
+      <div class="blabel">${String.fromCharCode(65 + i)}</div>
+      <div class="bar-wrap"><div class="bar" style="width:0%"></div><div class="pct">${c} (${pct}%)</div></div>
+    `;
+    bars.appendChild(row);
+    setTimeout(() => row.querySelector('.bar').style.width = pct + '%', 50);
+  });
+  soundPoll();
+});
+
+/* Keyboard shortcuts */
+document.addEventListener('keydown', (e) => {
+  const modalOpen = document.getElementById('modal').classList.contains('active');
+  const wagerOpen = document.getElementById('wagerModal').classList.contains('active');
+  const inField = ['INPUT','TEXTAREA'].includes(document.activeElement.tagName);
+
+  if (wagerOpen && e.key === 'Enter') {
+    e.preventDefault();
+    document.getElementById('wagerSubmit').click();
+    return;
+  }
+  if (!modalOpen) return;
+  if (inField) return;
+
+  if (['1','2','3','4'].includes(e.key)) {
+    const idx = parseInt(e.key) - 1;
+    const choices = document.querySelectorAll('#mChoices .choice');
+    if (choices[idx] && !choices[idx].disabled) {
+      e.preventDefault();
+      choices[idx].click();
+    }
+  } else if (e.key === ' ' || e.key === 'Enter') {
+    const closeBtn = document.getElementById('closeBtn');
+    if (closeBtn.style.display === 'block') {
+      e.preventDefault();
+      closeBtn.click();
+    }
+  } else if (e.key === 'p' || e.key === 'P') {
+    e.preventDefault();
+    document.getElementById('pollToggle').click();
+  }
+});
+
+/* ============ CONFETTI ============ */
+function fireConfetti() {
+  const colors = ['#FFCC00', '#060CE9', '#ffffff', '#00C853'];
+  confetti({ particleCount: 80, spread: 70, origin: { y: 0.6 }, colors });
+  setTimeout(() => {
+    confetti({ particleCount: 40, angle: 60, spread: 55, origin: { x: 0 }, colors });
+    confetti({ particleCount: 40, angle: 120, spread: 55, origin: { x: 1 }, colors });
+  }, 200);
+}
+
+function bigFinale() {
+  const duration = 3500;
+  const end_ts = Date.now() + duration;
+  (function frame() {
+    confetti({ particleCount: 6, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#FFCC00','#060CE9','#fff','#00C853'] });
+    confetti({ particleCount: 6, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#FFCC00','#060CE9','#fff','#00C853'] });
+    if (Date.now() < end_ts) requestAnimationFrame(frame);
+  })();
+}
+
+/* ============ END SCREEN ============ */
+function showEndScreen() {
+  phase = 'end';
+  document.getElementById('gameContainer').classList.add('hidden');
+  const end = document.getElementById('endScreen');
+  end.classList.add('active');
+
+  const endBody = document.getElementById('endBody');
+  endBody.innerHTML = '';
+
+  if (players.length > 1) {
+    // determine winner
+    const maxScore = Math.max(...players.map(p => p.score));
+    const tied = players.filter(p => p.score === maxScore).length > 1;
+
+    const banner = document.createElement('div');
+    banner.className = 'winner-banner';
+    if (tied) {
+      banner.textContent = "It's a Tie!";
+    } else {
+      const winner = players.find(p => p.score === maxScore);
+      banner.textContent = `🏆 ${winner.name} WINS!`;
+    }
+    endBody.appendChild(banner);
+
+    const row = document.createElement('div');
+    row.className = 'player-scores';
+    players.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'player-score-final' + (p.score === maxScore ? ' winner' : '');
+      card.innerHTML = `<div class="name">${p.name}</div><div class="amt">$${p.score}</div>`;
+      row.appendChild(card);
+    });
+    endBody.appendChild(row);
+  } else {
+    const scoreEl = document.createElement('div');
+    scoreEl.className = 'final-score';
+    scoreEl.textContent = '$' + players[0].score;
+    const lbl = document.createElement('p');
+    lbl.textContent = 'Final Score:';
+    endBody.appendChild(lbl);
+    endBody.appendChild(scoreEl);
+  }
+
+  const topScore = Math.max(...players.map(p => p.score));
+  let rank = '';
+  if (topScore >= 3500) rank = 'Claude Grandmaster — you ARE the prompt.';
+  else if (topScore >= 2200) rank = 'Power User — shortcuts in your sleep.';
+  else if (topScore >= 1200) rank = 'Apprentice — solid foundation.';
+  else if (topScore >= 0) rank = 'Beginner — keep practicing.';
+  else rank = 'Ouch. Time to RTFM.';
+  document.getElementById('rank').textContent = rank;
+
+  // hide Review Misses button if there are no misses
+  const reviewBtn = document.getElementById('reviewBtn');
+  reviewBtn.style.display = misses.length > 0 ? '' : 'none';
+
+  // show Next Round button if there's another round queued up
+  const nextRoundBtn = document.getElementById('nextRoundBtn');
+  if (currentRound < ROUND_BANKS.length - 1) {
+    const nextName = ROUND_BANKS[currentRound + 1].name;
+    nextRoundBtn.textContent = nextName + ' →';
+    nextRoundBtn.style.display = '';
+  } else {
+    nextRoundBtn.style.display = 'none';
+  }
+
+  bigFinale();
+}
+
+/* ============ NEXT ROUND ============ */
+document.getElementById('nextRoundBtn').addEventListener('click', () => {
+  const nextIdx = currentRound + 1;
+  if (nextIdx >= ROUND_BANKS.length) return;
+  // sync the start-screen round picker to the new round, then kick off a fresh game
+  loadRound(nextIdx);
+  document.querySelectorAll('.round-btn').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.round, 10) === nextIdx);
+  });
+  // reset transient state but keep mode + currentRound
+  phase = 'board';
+  players = [];
+  currentPlayer = 0;
+  answered = 0;
+  misses = [];
+  fjWagers = [];
+  fjCurrentAnswerer = 0;
+  isDailyDouble = false;
+  pendingWager = 0;
+  streak = 0;
+  nextMultiplier = 1;
+  updateStreakBadge();
+  document.getElementById('closeBtn').textContent = 'Next';
+  document.getElementById('endScreen').classList.remove('active');
+  document.getElementById('reviewScreen').classList.remove('active');
+  document.getElementById('modal').classList.remove('active');
+  document.getElementById('wagerModal').classList.remove('active');
+  startGame();
+});
+
+/* ============ REVIEW MISSES ============ */
+document.getElementById('reviewBtn').addEventListener('click', showReview);
+document.getElementById('backToEndBtn').addEventListener('click', () => {
+  document.getElementById('reviewScreen').classList.remove('active');
+  document.getElementById('endScreen').classList.add('active');
+});
+
+function showReview() {
+  document.getElementById('endScreen').classList.remove('active');
+  const rs = document.getElementById('reviewScreen');
+  rs.classList.add('active');
+  const list = document.getElementById('missList');
+  list.innerHTML = '';
+  misses.forEach(m => {
+    const card = document.createElement('div');
+    card.className = 'miss-card';
+    const correctChoice = m.choices[m.answer];
+    const pickedChoice = m.choices[m.picked];
+    const playerTag = players.length > 1 ? ` <span style="opacity:0.7;">(${m.player})</span>` : '';
+    card.innerHTML = `
+      <div class="miss-cat">${m.cat} — $${m.val}${playerTag}</div>
+      <div class="miss-q">${m.q}</div>
+      <div class="miss-correct">✓ Correct answer: ${correctChoice}</div>
+      <div class="miss-picked">✗ You picked: ${pickedChoice}</div>
+      <div class="miss-why"><b style="color:var(--jeopardy-gold);letter-spacing:1px;">WHY:</b> ${m.why}</div>
+    `;
+    list.appendChild(card);
+  });
+}
+
+/* ============ RESET ============ */
+function resetGame() {
+  phase = 'board';
+  players = [];
+  currentPlayer = 0;
+  answered = 0;
+  misses = [];
+  fjWagers = [];
+  fjCurrentAnswerer = 0;
+  isDailyDouble = false;
+  pendingWager = 0;
+  streak = 0;
+  nextMultiplier = 1;
+  updateStreakBadge();
+  document.getElementById('closeBtn').textContent = 'Next';
+  document.getElementById('endScreen').classList.remove('active');
+  document.getElementById('reviewScreen').classList.remove('active');
+  document.getElementById('gameContainer').classList.add('hidden');
+  document.getElementById('modal').classList.remove('active');
+  document.getElementById('wagerModal').classList.remove('active');
+  document.getElementById('startScreen').classList.remove('hidden');
+  // reset mode selection visually (keep last choice)
+  document.querySelectorAll('.mode-btn').forEach(b => {
+    b.classList.toggle('selected', b.dataset.mode === mode);
+  });
+  // reset round selection visually (keep current round)
+  document.querySelectorAll('.round-btn').forEach(b => {
+    b.classList.toggle('selected', parseInt(b.dataset.round, 10) === currentRound);
+  });
+}
+
+// Click outside modal to close (only when answer is shown)
+document.getElementById('modal').addEventListener('click', (e) => {
+  if (e.target.id === 'modal' && document.getElementById('closeBtn').style.display === 'block') {
+    document.getElementById('closeBtn').click();
+  }
+});
+</script>
+</body>
+</html>
